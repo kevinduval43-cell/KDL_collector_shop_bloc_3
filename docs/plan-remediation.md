@@ -22,7 +22,7 @@ Collector.shop encaissera des paiements et garantit la qualité des vendeurs. Sa
 |---|---|
 | HTTPS partout, TLS 1.2 minimum, HSTS, redirection depuis HTTP | Certificat vérifié avec l'autorité interne, refusé sans elle |
 | Authentification OIDC avec PKCE, jetons de 5 minutes gardés en mémoire | Jetons expirés, d'une autre audience ou d'un autre algorithme refusés |
-| Rôles et propriété contrôlés par chaque service | Réponses 401, 403 et 404 testées sur chaque route |
+| Rôles et propriété contrôlés par chaque service | Réponses 401, 403 et 404 testées sur les routes protégées |
 | Réseau interne fermé par défaut | Un pod sans rôle déclaré n'atteint aucun service |
 | Conteneurs non root, lecture seule, sans privilège | Manifestes contrôlés par Trivy |
 | Secrets générés à l'installation | Aucun secret trouvé dans l'historique Git |
@@ -42,7 +42,7 @@ Collector.shop encaissera des paiements et garantit la qualité des vendeurs. Sa
 | N° | Risque | Constat dans la V1 | P | I | Score |
 |---|---|---|---|---|---|
 | R1 | Prise de contrôle d'un compte administrateur ou vendeur (A07) | Pas de second facteur ni de règle de mot de passe | 3 | 4 | **12** |
-| R2 | Perte des données ou arrêt prolongé | Un seul PostgreSQL, un seul RabbitMQ, un seul nœud, aucune sauvegarde | 3 | 4 | **12** |
+| R2 | Perte des données ou arrêt prolongé | Un seul PostgreSQL, un seul RabbitMQ, un seul Keycloak, un seul nœud, aucune sauvegarde. Mesuré : Keycloak supprimé, environ 30 s sans connexion possible | 3 | 4 | **12** |
 | R3 | Photo remplacée après le contrôle (A08) | Les photos sont des liens externes : le contenu peut changer après publication, et l'hébergeur voit l'adresse des visiteurs | 3 | 3 | **9** |
 | R4 | Saturation du service | Limite de débit comptée par réplica ; pas de protection en amont | 3 | 3 | **9** |
 | R5 | Secrets lisibles par un administrateur du cluster (A02) | Kubernetes Secrets, sans rotation ni coffre | 2 | 4 | **8** |

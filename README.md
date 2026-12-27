@@ -51,7 +51,7 @@ Deux services Node.js, chacun avec sa base PostgreSQL. Les événements passent 
 
 ## Démarrage rapide
 
-Prérequis : Docker Desktop (8 Go alloués), Minikube 1.38 ou plus récent, kubectl, Helm, OpenSSL, Git. Sous Windows, lancer les commandes dans Git Bash. Les ports 8443 et 8080 doivent être libres.
+Prérequis : Docker Desktop (8 Go de mémoire alloués, environ 15 Go de disque libres), Minikube 1.38 ou plus récent, kubectl, Helm, OpenSSL, Git, et Node.js 22.12 ou plus récent pour les tests. Sous Windows, lancer les commandes dans Git Bash. Les ports 8443 et 8080 doivent être libres.
 
 ```bash
 scripts/up.sh

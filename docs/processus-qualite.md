@@ -8,10 +8,10 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 | Id | Indicateur | Caractéristique ISO 25010 | Outil | Seuil | Mesure V1 |
 |---|---|---|---|---|---|
-| A | Couverture des tests unitaires du code de service | Maintenabilité, fiabilité | Vitest, SonarQube Cloud | ≥ 80 % | À COMPLÉTER |
-| B | Taux de duplication et note de maintenabilité | Maintenabilité | SonarQube Cloud | Duplication < 3 %, note A | À COMPLÉTER |
-| C | Latence p95 et taux d'erreur sous charge | Performance, fiabilité | k6, Prometheus | p95 < 500 ms, erreurs < 1 % | À COMPLÉTER |
-| D | Vulnérabilités critiques ou hautes corrigeables | Sécurité | npm audit, Trivy, CodeQL, Gitleaks | 0 | À COMPLÉTER |
+| A | Couverture des tests unitaires du code de service | Maintenabilité, fiabilité | Vitest, SonarQube Cloud | ≥ 80 % | 87,7 % (SonarQube Cloud) |
+| B | Taux de duplication et note de maintenabilité | Maintenabilité | SonarQube Cloud | Duplication < 3 %, note A | 0,0 % de duplication, note A |
+| C | Latence p95 et taux d'erreur sous charge | Performance, fiabilité | k6, Prometheus | p95 < 500 ms, erreurs < 1 % | p95 5,1 ms par Traefik en HTTPS, 3,0 ms en direct ; 0 erreur sur 30 200 requêtes |
+| D | Vulnérabilités critiques ou hautes corrigeables | Sécurité | npm audit, Trivy, CodeQL, Gitleaks | 0 | 0 |
 
 ### Détail des indicateurs
 
@@ -22,6 +22,17 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 **C. Performance sous charge.** Mesure la latence au 95e percentile et le taux d'échec HTTP pendant le scénario k6 `tests/load/catalog.js`, exécuté dans le cluster (`scripts/demo.sh charge`). Ce scénario lit le catalogue public. Un scénario de capacité appelle directement le service catalogue et déclenche le HPA. Un scénario de bout en bout passe par Traefik en HTTPS, à 10 requêtes par seconde, sous la limite de débit de Traefik (50 requêtes par seconde). Dans le scénario de capacité, la limite de débit de l'application (300 requêtes par minute et par adresse) reste active. Les deux scénarios ont le même seuil. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
 
 **D. Sécurité.** Compte les vulnérabilités critiques ou hautes pour lesquelles un correctif existe. Trivy bloque les images qui en contiennent (niveaux HIGH et CRITICAL, vulnérabilités corrigeables seulement). Son analyse des manifestes ne retient qu'une exception, justifiée dans `deploy/security/trivy-ignore.rego`. Tout secret détecté par Gitleaks est traité comme critique. Le seuil est atteint lorsque le compteur vaut 0 sur la branche principale.
+
+### Lecture des mesures et axes d'amélioration
+
+Mesures du 27/12/2026, sur un seul poste. Au premier passage de la CI, SonarQube Cloud a bloqué la pull request : 3 bugs, 4,2 % de duplication et 66,1 % de couverture.
+
+| Id | Ce que la mesure montre | Limite | Axe d'amélioration |
+|---|---|---|---|
+| A | Seuil atteint | La hausse depuis 66,1 % vient surtout de l'exclusion du front, pas de nouveaux tests | Ajouter des tests unitaires de composants React sur les formulaires |
+| B | Duplication supprimée en réunissant les textes français et anglais | Mesure sur le nouveau code de la pull request | Garder le seuil bloquant et suivre la tendance à chaque version |
+| C | Seuils respectés, passage de 2 à 6 réplicas | Lecture du catalogue seulement, k6 dans le cluster : ce n'est pas la latence d'un internaute | Tester aussi la soumission d'articles, depuis l'extérieur du cluster |
+| D | Aucune vulnérabilité haute ou critique corrigeable | Les vulnérabilités sans correctif ne sont pas comptées | Suivre celles sans correctif, et faire réaliser un test d'intrusion |
 
 ### Comment le suivi évite la dette technique
 
