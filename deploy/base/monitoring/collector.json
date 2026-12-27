@@ -80,7 +80,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(traefik_entrypoint_requests_total{entrypoint=\"websecure\",code=~\"5..\"}[1m])) / sum(rate(traefik_entrypoint_requests_total{entrypoint=\"websecure\"}[1m]))",
+          "expr": "(sum(rate(traefik_entrypoint_requests_total{entrypoint=\"websecure\",code=~\"5..\"}[1m])) or vector(0)) / sum(rate(traefik_entrypoint_requests_total{entrypoint=\"websecure\"}[1m]))",
           "legendFormat": "5xx"
         }
       ]
