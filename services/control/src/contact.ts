@@ -4,6 +4,7 @@
  * En cas de doute, l'annonce passe : refuser un vendeur honnête coûte plus qu'un contournement rare.
  * Limites connues :
  * - un numéro fixe écrit juste après « réf. » ou « série » est lu comme une référence ;
+ * - un mobile écrit comme une numérotation (« 06 07 08 09 10 ») passe ;
  * - une suite irrégulière de cinq nombres (« 01 03 07 12 19 ») reste prise pour un téléphone ;
  * - « jean @ monsite . paris » passe : espacée, seule une extension courante est reconnue ;
  * - les adresses des photos et le texte dans les images ne sont pas analysés.
@@ -70,7 +71,10 @@ const LOOSE_EMAIL = new RegExp(`${LOCAL}@${LABELS}\\.${COMMON_TLD}(?![a-z0-9])`)
 const WORDED_EMAIL = new RegExp(`${LOCAL}@${LABELS}\\.${SAFE_TLD}(?![a-z0-9])`);
 const AT_PROVIDER = new RegExp(`[a-z0-9]\\s?@\\s?(?:${PROVIDER}|laposte|orange|free|sfr)(?![a-z0-9])`);
 const PROVIDER_DOMAIN = new RegExp(`(?<![a-z0-9])${PROVIDER}\\s?\\.?\\s?(?:com|fr|net)(?![a-z0-9])`);
-const CHEZ_PROVIDER = new RegExp(`[a-z0-9] chez ${PROVIDER}(?![a-z0-9])`);
+/** « acheté chez Yahoo » est banal : ce nom exige un identifiant d'allure technique (jean.dupont, jean75). */
+const CHEZ_PROVIDER = new RegExp(
+  `(?:[a-z0-9] chez (?:gmail|hotmail|protonmail|wanadoo)|(?<![a-z0-9._])[a-z]{1,40}(?:[0-9]|[._][a-z0-9])[a-z0-9._]{0,40} chez ${PROVIDER})(?![a-z0-9])`,
+);
 
 const tighten = (text: string) => text.replace(/\s{0,5}([@.])\s{0,5}/g, '$1');
 /** « j e a n » redevient « jean ». */
@@ -91,7 +95,7 @@ export function containsEmail(text: string): boolean {
 }
 
 /** Tout signe sauf lettres, chiffres, virgule et unités : espace, point, tiret, « ~ », émoji... */
-const SIGN = '[^a-z0-9,+€$£%°"\'!?]';
+const SIGN = '[^a-z0-9,€$£%°"\']';
 const gap = (comma: string) => `${SIGN}{0,6}(?:(?:x|et|${comma})${SIGN}{0,3})?`;
 const phone = (separator: string, first: string) =>
   `(?<!\\d)(?:(?:\\+|00)${separator}3${separator}3${separator}(?:0${separator})?|0${separator})${first}(?:${separator}\\d){8}(?!\\d)`;
@@ -102,15 +106,19 @@ const MOBILE_WITH_COMMAS = new RegExp(phone(gap(','), '[67]'), 'g');
 const FOREIGN_PHONE = /\+\s?[1-9](?:[\s.\-()]{0,3}\d){8,14}(?!\d)/;
 
 const AFTER_REFERENCE = /(?<![a-z])(?:ref|refs|reference|references|serie|modele|calibre|ean|isbn)\s?\.?\s?(?:n°|no|:|#)?\s?$/;
-const AFTER_LIST_WORD = /(?<![a-z])(?:numeros|nos|n°s?|tomes?|volumes?|vol|cartes|episodes|lots?)\s?\.?\s?:?\s?$/;
+/** Pluriels seulement : « n° 06, 12... » annonce plutôt un numéro de téléphone. */
+const AFTER_LIST_WORD = /(?<![a-z])(?:numeros|nos|n°s|tomes|volumes|cartes|episodes|lots)\s?\.?\s?:?\s?$/;
 
-/** « 01 02 03 04 05 » ou « 06, 08, 10, 12, 14 » : une numérotation régulière, pas un téléphone. */
+/** « 01 02 03 04 05 », « 06, 12, 18, 24, 30 » ou « 0 1 2 3... 9 » : une numérotation, pas un téléphone. */
 function isRegularSeries(match: string): boolean {
   const groups = match.match(/\d+/g) ?? [];
-  if (groups.length !== 5 || groups.some((group) => group.length !== 2)) return false;
+  const digits = groups.length === 5 ? 2 : 1;
+  if (![5, 10].includes(groups.length) || groups.some((group) => group.length !== digits)) return false;
   const values = groups.map(Number);
   const step = values[1]! - values[0]!;
-  return step !== 0 && values.every((value, index) => index === 0 || value - values[index - 1]! === step);
+  // Un pas large et arbitraire (06 17 28 39 50) reste suspect.
+  const plausible = step !== 0 && (Math.abs(step) <= 5 || step === values[0]);
+  return plausible && values.every((value, index) => index === 0 || value - values[index - 1]! === step);
 }
 
 /** Retire dates, numéros de tirage et suites de prix, qui ressemblent à un début de téléphone. */

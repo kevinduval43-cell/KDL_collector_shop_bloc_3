@@ -1,12 +1,10 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { en } from './en';
-import { fr, type MessageKey } from './fr';
+import { messages, type MessageKey } from './messages';
 
 export type { MessageKey };
 export type Language = 'fr' | 'en';
 type Params = Record<string, string | number>;
 
-const DICTIONARIES: Record<Language, Record<MessageKey, string>> = { fr, en };
 const STORAGE_KEY = 'collector.language';
 
 /** Noms anglais des catégories livrées ; les autres gardent le nom saisi par l'administrateur. */
@@ -20,7 +18,7 @@ const CATEGORY_EN: Record<string, string> = {
 };
 
 export function translate(language: Language, key: MessageKey, params: Params = {}): string {
-  return DICTIONARIES[language][key].replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
+  return messages[key][language].replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
 }
 
 function createI18n(language: Language) {
@@ -37,7 +35,7 @@ function createI18n(language: Language) {
     /** Message d'une erreur d'API, avec repli si le code est inconnu. */
     errorText: (code: string) => {
       const key = `error_${code}`;
-      return translate(language, key in fr ? (key as MessageKey) : 'error_DEFAULT');
+      return translate(language, key in messages ? (key as MessageKey) : 'error_DEFAULT');
     },
   };
 }

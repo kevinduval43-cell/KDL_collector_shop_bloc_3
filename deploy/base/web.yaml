@@ -46,6 +46,9 @@ spec:
           resources:
             requests: { cpu: 25m, memory: 32Mi }
             limits: { cpu: 200m, memory: 96Mi }
+          # Laisse à Traefik le temps de retirer le pod avant que le processus ne s'arrête.
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

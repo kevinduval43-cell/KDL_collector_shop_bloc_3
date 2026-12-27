@@ -1,0 +1,7 @@
+# Arrêt du broker (scale à 0), 2026-12-27 17:48:47
+avant: aucune alerte
+apres_s=93: BrokerDeconnecte(control)=firing BrokerDeconnecte(catalog)=firing
+pods catalog/control prêts pendant la panne:
+catalog 2/2
+control 2/2
+retour du broker, puis après_s=31: aucune alerte

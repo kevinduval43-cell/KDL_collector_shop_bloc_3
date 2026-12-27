@@ -146,7 +146,7 @@ export function SellPage() {
               {failure ? errorText(failure) : t('errForm')}
             </p>
           )}
-          <button className="button" disabled={sending}>
+          <button type="submit" className="button" disabled={sending}>
             {t(sending ? 'submitting' : 'submitArticle')}
           </button>
         </div>

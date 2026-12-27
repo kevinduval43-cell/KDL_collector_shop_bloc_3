@@ -30,7 +30,7 @@ function PriceForm({ article, onChanged }: { article: Article; onChanged: (artic
       <Field label={t('newPrice')} error={error}>
         {(control) => <input {...control} inputMode="decimal" autoComplete="off" value={value} onChange={(event) => { setValue(event.target.value); setError(undefined); }} />}
       </Field>
-      <button className="button-quiet">{t('changePrice')}</button>
+      <button type="submit" className="button-quiet">{t('changePrice')}</button>
     </form>
   );
 }

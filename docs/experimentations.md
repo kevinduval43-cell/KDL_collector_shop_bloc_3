@@ -1,6 +1,6 @@
 # Expérimentations en bac à sable
 
-Quatre expérimentations ont précédé la construction de la plateforme ; trois vérifications
+Quatre expérimentations ont précédé la construction de la plateforme ; des vérifications
 sur la plateforme assemblée les complètent. Les sorties brutes sont dans
 [`experimentations/`](experimentations/). Toutes les valeurs ont été mesurées le 27/12/2026
 sur un seul poste : ce sont des ordres de grandeur, pas des performances de production.
@@ -180,13 +180,22 @@ et 288 réponses 429.
 ### G. Perte d'un pod
 
 `scripts/demo.sh panne` : suppression d'un pod du catalogue pendant 100 requêtes HTTPS
-successives, 100 réussites, 0 échec.
+successives. Deux premiers passages à 100 réussites, puis un passage sur un déploiement à
+froid avec **1 échec** : le processus s'arrêtait dès le signal, alors que Traefik pouvait
+encore lui adresser une requête. Ajout d'un délai `preStop` de 5 secondes, puis trois
+passages consécutifs sans échec (300 requêtes sur 300).
 
 ### H. Démarrage à froid et recette
 
-Profil `collector` détruit puis `scripts/up.sh`. Le premier essai a échoué après plus de
-5 minutes : la résolution DNS de Docker Desktop (`lookup registry-1.docker.io ... no such
-host`) a fait échouer les téléchargements d'images et expirer Helm. La relance, sans autre
-correction, a abouti en 426 s (cluster déjà créé). La recette Playwright a ensuite réussi
-(15 tests sur 15), comme le scan Trivy des trois images (aucune vulnérabilité critique
-corrigeable).
+Profil `collector` détruit puis `scripts/up.sh`. Un premier essai a échoué : la résolution
+DNS de Docker Desktop (`lookup registry-1.docker.io ... no such host`) a fait échouer les
+téléchargements d'images et expirer Helm. Au démarrage à froid final, `up.sh` a abouti du
+premier coup en 470 s, création du cluster et téléchargements compris. La recette Playwright
+a réussi (15 tests sur 15), comme le scan Trivy des trois images (aucune vulnérabilité haute
+ou critique corrigeable).
+
+### I. Arrêt du broker
+
+RabbitMQ réduit à zéro réplica : l'alerte `BrokerDeconnecte` passe à l'état `firing` pour les
+deux services après 93 s (seuil : 1 minute), qui restent prêts (2/2) ; elle disparaît 31 s
+après le retour du broker.
