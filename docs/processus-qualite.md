@@ -44,7 +44,7 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 | Étape | Activité | Mesure de sécurité | Outil | Responsable |
 |---|---|---|---|---|
 | Planifier | Rédaction du backlog et des critères d'acceptation | Exigences de sécurité écrites dans les user stories (HTTPS, rôles, pas de coordonnées dans le catalogue) | Tableau de backlog | Lead developer |
-| Coder | Développement et revue de code | Revue obligatoire, validation des entrées, aucun secret dans le dépôt | Git, revue de pull request | Développeurs |
+| Coder | Développement et revue de code | Revue de chaque pull request (règle d'équipe, non imposée par GitHub), validation des entrées, aucun secret dans le dépôt | Git, revue de pull request | Développeurs |
 | Construire | Compilation et création des images | Dépendances verrouillées (`npm ci`), image non root, système de fichiers en lecture seule | Docker, Trivy | Développeurs |
 | Tester | Tests unitaires, intégration, acceptance, analyses statiques | Analyse de code (CodeQL), audit des dépendances (npm audit), détection de secrets (Gitleaks), tests d'autorisation (401 et 403) | Vitest, Testcontainers, Playwright, SonarQube Cloud | Développeurs, lead developer |
 | Livrer | Publication de l'image | Tag immuable par SHA de commit, push uniquement depuis `main`, scan Trivy avant publication | GitHub Actions, GHCR | Lead developer |
@@ -81,7 +81,7 @@ Points clés :
 - `statique`, `unitaires`, `integration`, `codeql`, `secrets`, `dependances`, `manifestes` et `images` démarrent en parallèle. `sonar` n'attend que `unitaires`.
 - `deploiement` attend `statique`, `unitaires`, `integration` et `images`. Il s'exécute sur chaque pull request : la recette (acceptance et suppression d'un pod) ne dépend pas de la fusion.
 - `publication` n'existe que sur `main`. Elle attend tous les autres jobs, y compris `deploiement`. Seules les images qui ont passé toutes les portes sont publiées, avec le tag SHA du commit.
-- La protection de la branche `main` est active et vérifiée sur GitHub : la pull request de test apparaît bloquée. Douze contrôles sont requis, y compris pour les administrateurs : Lint, typage et build ; Tests unitaires et couverture ; Tests d'intégration ; SonarQube Cloud (quality gate) ; CodeQL ; Gitleaks (historique complet) ; Audit des dépendances ; Trivy (manifestes et Dockerfiles) ; Image catalog ; Image control ; Image web ; Déploiement kind et acceptation. Les force push et les suppressions de `main` sont interdits, et un push direct est refusé. Un contrôle requis en échec bloque donc la fusion.
+- La protection de la branche `main` est active et vérifiée sur GitHub : la pull request de test apparaît bloquée. Douze contrôles sont requis, y compris pour les administrateurs : Lint, typage et build ; Tests unitaires et couverture ; Tests d'intégration ; SonarQube Cloud (quality gate) ; CodeQL ; Gitleaks (historique complet) ; Audit des dépendances ; Trivy (manifestes et Dockerfiles) ; Image catalog ; Image control ; Image web ; Déploiement kind et acceptation. Les force push et les suppressions de `main` sont interdits. Un contrôle requis en échec bloque la fusion. La revue de pull request est une règle d'équipe : la configuration de GitHub ne l'impose pas sur `main`.
 - La production est une cible. Elle n'est pas implémentée dans la V1 et `ci.yml` ne contient ni approbation ni déploiement de production.
 - Le cluster kind est créé et détruit à chaque exécution, ce qui garantit un environnement propre.
 
