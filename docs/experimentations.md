@@ -225,6 +225,6 @@ et non les 5 Gio du nœud : il n'évince pas de pods par anticipation.
 
 La console d'administration et le realm `master` répondaient à travers Traefik (défaut relevé
 en recette indépendante). Seuls `/auth/realms/collector/` et `/auth/resources/` sont désormais
-publiés ; les autres chemins sous `/auth` répondent 403
-([sortie](experimentations/k-keycloak-exposition.txt)). `/AUTH/...` renvoie la page de
-l'application web, pas Keycloak. L'administration passe par `kubectl exec` (`kcadm.sh`).
+publiés ; les autres chemins sous `/auth`, quelle que soit la casse, répondent 403. La CI le
+vérifie à chaque exécution (`scripts/check-exposure.sh`)
+([sortie](experimentations/k-keycloak-exposition.txt)). L'administration passe par `kubectl exec` (`kcadm.sh`).

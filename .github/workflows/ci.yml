@@ -230,6 +230,8 @@ jobs:
             export "$v=$value"
           done
           npm run test:acceptance
+      - name: Chemins non publiés (Keycloak, sondes, métriques)
+        run: scripts/check-exposure.sh
       - name: Suppression d'un pod sans interruption de service
         run: scripts/demo.sh panne
       - name: Diagnostic en cas d'échec

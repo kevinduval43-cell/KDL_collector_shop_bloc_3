@@ -66,7 +66,8 @@ spec:
       middlewares: [{ name: security-headers }, { name: rate-limit }]
       services: [{ name: keycloak, port: 8080 }]
     - kind: Rule
-      match: Host(`collector.localhost`) && PathPrefix(`/auth`)
+      # Insensible à la casse : une variante comme /AUTH ne doit pas retomber sur le front (200).
+      match: Host(`collector.localhost`) && PathRegexp(`(?i)^/auth(/|$)`)
       priority: 10
       middlewares: [{ name: deny }]
       services: [{ name: keycloak, port: 8080 }]
