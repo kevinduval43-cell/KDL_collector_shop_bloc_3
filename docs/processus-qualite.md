@@ -4,7 +4,7 @@ Ce document fixe les objectifs qualité, le cycle de vie du développement, le p
 
 ## 1. Objectifs qualité
 
-La V1 traite des transactions financières. Quatre indicateurs couvrent donc les caractéristiques ISO 25010 jugées prioritaires : maintenabilité, fiabilité, performance et sécurité.
+Collector.shop traitera des transactions financières, même si le paiement est hors V1. Quatre indicateurs couvrent donc les caractéristiques ISO 25010 jugées prioritaires : maintenabilité, fiabilité, performance et sécurité.
 
 | Id | Indicateur | Caractéristique ISO 25010 | Outil | Seuil | Mesure V1 |
 |---|---|---|---|---|---|
