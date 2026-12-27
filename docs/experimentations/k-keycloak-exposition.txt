@@ -1,0 +1,12 @@
+# Chemins Keycloak vus de l'extérieur, commit 48d18e8, 2026-12-27 18:00:20
+/auth/admin/master/console/ 403 
+/auth/admin/realms 403 
+/auth/realms/master 403 
+/auth/realms/master/.well-known/openid-configuration 403 
+/auth/ 403 
+/auth/realms/collector/.well-known/openid-configuration 200 application/json
+/auth/resources/../admin/master/console/ 403 
+/auth/realms/collector/../master 403 
+/AUTH/admin/master/console/ 200 text/html
+/auth/realms/collector/%2e%2e/master 403 
+/auth/metrics 403 

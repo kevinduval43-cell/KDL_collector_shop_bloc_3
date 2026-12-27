@@ -180,10 +180,14 @@ et 288 réponses 429.
 ### G. Perte d'un pod
 
 `scripts/demo.sh panne` : suppression d'un pod du catalogue pendant 100 requêtes HTTPS
-successives. Deux premiers passages à 100 réussites, puis un passage sur un déploiement à
-froid avec **1 échec** : le processus s'arrêtait dès le signal, alors que Traefik pouvait
-encore lui adresser une requête. Ajout d'un délai `preStop` de 5 secondes, puis trois
-passages consécutifs sans échec (300 requêtes sur 300).
+successives.
+
+Les premiers passages (100 réussites sur 100) ont eu lieu juste après le test de charge, donc
+avec **6 réplicas** du catalogue : ils prouvaient peu. Un passage sur un déploiement à froid a
+donné **1 échec** : le processus s'arrêtait dès le signal alors que Traefik pouvait encore lui
+adresser une requête. Après ajout d'un délai `preStop` de 5 secondes : 300 requêtes sur 300 en
+trois passages (encore à 6 réplicas), puis, cas significatif avec **2 réplicas**, 100 sur 100
+([sortie](experimentations/g-panne-pod.txt)).
 
 ### H. Démarrage à froid et recette
 
@@ -199,3 +203,28 @@ ou critique corrigeable).
 RabbitMQ réduit à zéro réplica : l'alerte `BrokerDeconnecte` passe à l'état `firing` pour les
 deux services après 93 s (seuil : 1 minute), qui restent prêts (2/2) ; elle disparaît 31 s
 après le retour du broker.
+
+### J. Figeage du nœud après un test de charge
+
+**Constat.** À 16:15 UTC, peu après une charge k6 : API Kubernetes en erreur 500, PostgreSQL
+et RabbitMQ redémarrés.
+
+**Analyse.** Le journal noyau du nœud ([extrait](experimentations/j-oom-rabbitmq.txt)) montre
+que le conteneur RabbitMQ a atteint sa propre limite de 600 Mio (`CONSTRAINT_MEMCG`), avec 11
+processus `rabbitmq-diagnostics` en cours : chaque sonde `exec` démarre une machine Erlang,
+et processeur saturé (scans Trivy lancés dans le nœud en plus de la charge) elles
+s'accumulaient. PostgreSQL a été redémarré par sa sonde de vie, limitée à 1 s par défaut.
+
+**Corrections.** Sondes TCP pour RabbitMQ, délais de sonde portés à 5 s, limites mémoire
+réduites pour que leur somme reste compatible avec un nœud de 5 Gio à 6 réplicas du catalogue.
+
+**Limite.** Le kubelet du pilote Docker voit la mémoire de toute la machine virtuelle (7,6 Gio)
+et non les 5 Gio du nœud : il n'évince pas de pods par anticipation.
+
+### K. Exposition de Keycloak
+
+La console d'administration et le realm `master` répondaient à travers Traefik (défaut relevé
+en recette indépendante). Seuls `/auth/realms/collector/` et `/auth/resources/` sont désormais
+publiés ; les autres chemins sous `/auth` répondent 403
+([sortie](experimentations/k-keycloak-exposition.txt)). `/AUTH/...` renvoie la page de
+l'application web, pas Keycloak. L'administration passe par `kubectl exec` (`kcadm.sh`).
