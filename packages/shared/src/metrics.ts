@@ -27,6 +27,11 @@ export function createMetrics(service: string) {
       labelNames: ['queue', 'result'] as const,
       registers,
     }),
+    brokerConnected: new Gauge({
+      name: 'rabbitmq_connected',
+      help: 'Connexion à RabbitMQ : 1 établie, 0 coupée',
+      registers,
+    }),
     outboxPending: new Gauge({
       name: 'outbox_pending_events',
       help: "Événements en attente d'envoi au broker",

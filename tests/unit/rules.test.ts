@@ -38,11 +38,19 @@ describe('changement de prix', () => {
     [3, 4, false],
   ])('de %i à %i : variation anormale %s', (from, to, expected) => expect(isPriceJump(from, to)).toBe(expected));
 
-  it('alerte aussi quand une hausse modérée franchit le plafond', () => {
-    const change = { oldPriceCents: 40_000, newPriceCents: 55_000, referenceMaxCents: 50_000 };
-    expect(reviewPriceChange(change)).toEqual(['PRICE_SUSPICIOUS']);
-    expect(reviewPriceChange({ ...change, newPriceCents: 50_000 })).toEqual([]);
-    expect(reviewPriceChange({ ...change, oldPriceCents: 60_000 })).toEqual([]);
+  it('alerte dès que des hausses répétées de 49 % dépassent le plafond', () => {
+    const prices = [20_000, 29_800, 44_402, 66_158];
+    const alerts = prices.slice(1).map((newPriceCents, index) =>
+      reviewPriceChange({ oldPriceCents: prices[index]!, newPriceCents, referenceMaxCents: 50_000 }),
+    );
+    expect(alerts).toEqual([[], [], ['PRICE_SUSPICIOUS']]);
+  });
+
+  it('juge le nouveau prix, plafond inclus, à la hausse comme à la baisse', () => {
+    const change = { oldPriceCents: 60_000, newPriceCents: 50_000, referenceMaxCents: 50_000 };
+    expect(reviewPriceChange(change)).toEqual([]);
+    expect(reviewPriceChange({ ...change, newPriceCents: 50_001 })).toEqual(['PRICE_SUSPICIOUS']);
+    expect(reviewPriceChange({ ...change, oldPriceCents: 10_000, newPriceCents: 60_000 })).toEqual(['PRICE_JUMP', 'PRICE_SUSPICIOUS']);
   });
 });
 

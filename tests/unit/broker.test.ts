@@ -161,9 +161,15 @@ describe('client RabbitMQ', () => {
     ['le broker annule l’abonnement', (connection: FakeConnection) => connection.channel.deliver?.(null)],
   ])('se reconnecte et se réabonne quand %s', async (_label, breakIt) => {
     await started();
+    const gauge = async () => (await metrics.brokerConnected.get()).values[0]?.value;
+    expect(await gauge()).toBe(1);
+    // La reconnexion échoue une fois : la coupure reste observable.
+    connect.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     breakIt(connections[0]!);
     expect(broker.connected).toBe(false);
+    expect(await gauge()).toBe(0);
     await vi.waitFor(() => expect(broker.connected).toBe(true));
+    expect(await gauge()).toBe(1);
     expect(connections).toHaveLength(2);
     expect(connections[1]!.channel.consume).toHaveBeenCalledOnce();
   });

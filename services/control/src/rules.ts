@@ -41,8 +41,6 @@ export function reviewPriceChange(
   const alerts: AlertCode[] = [];
   if (isPriceJump(change.oldPriceCents, change.newPriceCents)) alerts.push('PRICE_JUMP');
   // Sans cette alerte, plusieurs hausses modérées suffiraient à contourner le plafond.
-  if (change.newPriceCents > change.referenceMaxCents && change.newPriceCents > change.oldPriceCents) {
-    alerts.push('PRICE_SUSPICIOUS');
-  }
+  if (change.newPriceCents > change.referenceMaxCents) alerts.push('PRICE_SUSPICIOUS');
   return alerts;
 }
