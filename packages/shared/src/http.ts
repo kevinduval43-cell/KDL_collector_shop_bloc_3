@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import type { ServiceConfig } from './config.js';
+import { AppError, UnavailableError } from './errors.js';
+import type { Logger } from './logger.js';
+import type { Metrics } from './metrics.js';
+
+export interface HttpOptions {
+  config: Pick<
+    ServiceConfig,
+    'BODY_LIMIT_BYTES' | 'RATE_LIMIT_MAX' | 'RATE_LIMIT_WINDOW_MS' | 'TRUSTED_PROXIES'
+  >;
+  logger: Logger;
+  metrics: Metrics;
+  /** Rejette si une dépendance manque. */
+  checkReady: () => Promise<void>;
+  routes: (app: FastifyInstance) => void;
+}
+
+const CORRELATION_ID = /^[\w.-]{8,128}$/;
+
+function toAppError(error: FastifyError | AppError): AppError {
+  if (error instanceof AppError) return error;
+  switch (error.statusCode) {
+    case 413:
+      return new AppError(413, 'PAYLOAD_TOO_LARGE', 'Requête trop volumineuse.');
+    case 415:
+      return new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Le corps doit être au format JSON.');
+    case 429:
+      return new AppError(429, 'TOO_MANY_REQUESTS', 'Trop de requêtes, réessayez dans un instant.');
+  }
+  if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
+    return new AppError(400, 'VALIDATION_ERROR', 'Requête invalide.');
+  }
+  return new AppError(500, 'INTERNAL_ERROR', 'Erreur interne.');
+}
+
+export async function buildServer(options: HttpOptions): Promise<FastifyInstance> {
+  const { config, logger, metrics } = options;
+  const app = Fastify({
+    logger: false,
+    bodyLimit: config.BODY_LIMIT_BYTES,
+    trustProxy: config.TRUSTED_PROXIES,
+    requestTimeout: 15_000,
+    genReqId: (request) => {
+      const received = request.headers['x-request-id'];
+      return typeof received === 'string' && CORRELATION_ID.test(received) ? received : randomUUID();
+    },
+  });
+
+  app.decorateRequest('user', null);
+
+  app.addHook('onRequest', async (request, reply) => {
+    void reply.header('x-request-id', request.id);
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    const route = request.routeOptions.url ?? 'not_found';
+    if (route.startsWith('/health') || route === '/metrics') return;
+    metrics.httpDuration.observe(
+      { method: request.method, route, status_code: reply.statusCode },
+      reply.elapsedTime / 1000,
+    );
+    logger.info(
+      {
+        correlationId: request.id,
+        method: request.method,
+        route,
+        statusCode: reply.statusCode,
+        durationMs: Math.round(reply.elapsedTime),
+      },
+      'requête traitée',
+    );
+  });
+
+  app.setErrorHandler<FastifyError | AppError>((error, request, reply) => {
+    const known = toAppError(error);
+    if (known.statusCode >= 500) {
+      logger.error({ err: error, correlationId: request.id }, 'échec de la requête');
+    }
+    if (known.statusCode === 401) void reply.header('www-authenticate', 'Bearer');
+    if (known instanceof UnavailableError) void reply.header('retry-after', '5');
+    return reply.code(known.statusCode).send({
+      error: { code: known.code, message: known.message, details: known.details },
+      correlationId: request.id,
+    });
+  });
+  app.setNotFoundHandler(() => {
+    throw new AppError(404, 'NOT_FOUND', 'Ressource introuvable.');
+  });
+
+  await app.register(helmet, {
+    // HSTS relève de l'entrée TLS (Traefik), pas d'un service en HTTP interne.
+    strictTransportSecurity: false,
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] }, useDefaults: false },
+  });
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_MAX,
+    timeWindow: config.RATE_LIMIT_WINDOW_MS,
+  });
+
+  const probe = { config: { rateLimit: false } } as const;
+  app.get('/health/live', probe, () => ({ status: 'ok' }));
+  app.get('/health/ready', probe, async (_request, reply) => {
+    try {
+      await options.checkReady();
+      return { status: 'ok' };
+    } catch (error) {
+      const reason = error instanceof AppError ? error.message : 'Base de données injoignable.';
+      return reply.code(503).send({ status: 'unavailable', reason });
+    }
+  });
+  app.get('/metrics', probe, async (_request, reply) => {
+    return reply.type(metrics.registry.contentType).send(await metrics.registry.metrics());
+  });
+
+  options.routes(app);
+  return app;
+}
