@@ -19,3 +19,8 @@ groups:
         for: 1m
         labels: { severity: critical }
         annotations: { summary: "{{ $labels.service }} n'est plus connecté à RabbitMQ" }
+      - alert: EvenementsNonPublies
+        expr: max by (service) (outbox_pending_events) > 20
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "Événements de {{ $labels.service }} en attente d'envoi au broker" }
