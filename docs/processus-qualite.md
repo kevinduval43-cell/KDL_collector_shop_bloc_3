@@ -19,7 +19,7 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 **B. Duplication et maintenabilité.** Mesure le pourcentage de blocs de code dupliqués et la note de maintenabilité calculée par SonarQube Cloud (A à E, selon la dette estimée). Une duplication élevée multiplie les corrections à faire en plusieurs endroits.
 
-**C. Performance sous charge.** Mesure la latence au 95e percentile et le taux d'échec HTTP pendant le scénario k6 `tests/load/catalog.js`, exécuté dans le cluster (`scripts/demo.sh charge`). Ce scénario lit le catalogue public. Un scénario de capacité appelle directement le service catalogue et déclenche le HPA. Un scénario de bout en bout passe par Traefik en HTTPS, sous la limite de débit de l'application. Les deux scénarios ont le même seuil. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
+**C. Performance sous charge.** Mesure la latence au 95e percentile et le taux d'échec HTTP pendant le scénario k6 `tests/load/catalog.js`, exécuté dans le cluster (`scripts/demo.sh charge`). Ce scénario lit le catalogue public. Un scénario de capacité appelle directement le service catalogue et déclenche le HPA. Un scénario de bout en bout passe par Traefik en HTTPS, à 10 requêtes par seconde, sous la limite de débit de Traefik (50 requêtes par seconde). Dans le scénario de capacité, la limite de débit de l'application (300 requêtes par minute et par adresse) reste active. Les deux scénarios ont le même seuil. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
 
 **D. Sécurité.** Compte les vulnérabilités critiques ou hautes pour lesquelles un correctif existe. Trivy bloque les images qui en contiennent (niveaux HIGH et CRITICAL, vulnérabilités corrigeables seulement). Son analyse des manifestes ne retient qu'une exception, justifiée dans `deploy/security/trivy-ignore.rego`. Tout secret détecté par Gitleaks est traité comme critique. Le seuil est atteint lorsque le compteur vaut 0 sur la branche principale.
 
@@ -53,8 +53,6 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 ## 3. Pipeline CI/CD
 
-Le pipeline s'exécute sur chaque pull request et sur chaque push sur `main`. Une pull request ne peut être fusionnée que si tous les contrôles sont verts. Les étapes de production sont une cible : elles ne sont pas implémentées dans la V1.
-
 Le pipeline est défini dans `.github/workflows/ci.yml`. Il s'exécute sur chaque pull request, sur chaque push sur `main` et chaque nuit (analyse de sécurité sans nouveau commit).
 
 ```mermaid
@@ -83,7 +81,7 @@ Points clés :
 - `statique`, `unitaires`, `integration`, `codeql`, `secrets`, `dependances`, `manifestes` et `images` démarrent en parallèle. `sonar` n'attend que `unitaires`.
 - `deploiement` attend `statique`, `unitaires`, `integration` et `images`. Il s'exécute sur chaque pull request : la recette (acceptance et suppression d'un pod) ne dépend pas de la fusion.
 - `publication` n'existe que sur `main`. Elle attend tous les autres jobs, y compris `deploiement`. Seules les images qui ont passé toutes les portes sont publiées, avec le tag SHA du commit.
-- La branche `main` est protégée : 12 contrôles sont requis et aucun push direct n'est autorisé. Un job en échec bloque donc la fusion.
+- La protection de la branche `main` est active et vérifiée sur GitHub : la pull request de test apparaît bloquée. Douze contrôles sont requis, y compris pour les administrateurs : Lint, typage et build ; Tests unitaires et couverture ; Tests d'intégration ; SonarQube Cloud (quality gate) ; CodeQL ; Gitleaks (historique complet) ; Audit des dépendances ; Trivy (manifestes et Dockerfiles) ; Image catalog ; Image control ; Image web ; Déploiement kind et acceptation. Les force push et les suppressions de `main` sont interdits, et un push direct est refusé. Un contrôle requis en échec bloque donc la fusion.
 - La production est une cible. Elle n'est pas implémentée dans la V1 et `ci.yml` ne contient ni approbation ni déploiement de production.
 - Le cluster kind est créé et détruit à chaque exécution, ce qui garantit un environnement propre.
 
