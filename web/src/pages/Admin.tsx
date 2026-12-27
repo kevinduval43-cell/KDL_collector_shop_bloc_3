@@ -101,7 +101,7 @@ function CategoryForm() {
         {(control) => <input {...control} inputMode="decimal" value={max} onChange={(event) => { setMax(event.target.value); setErrors((previous) => ({ name: previous.name })); }} />}
       </Field>
       {errors.form && <p role="alert" className="field-error">{errors.form}</p>}
-      <button className="button">{t('createCategory')}</button>
+      <button type="submit" className="button">{t('createCategory')}</button>
       <p role="status">{created}</p>
     </form>
   );
