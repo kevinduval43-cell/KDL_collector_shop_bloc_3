@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import proxyAddr from '@fastify/proxy-addr';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { ServiceConfig } from './config.js';
 import { AppError, UnavailableError } from './errors.js';
@@ -17,6 +18,15 @@ export interface HttpOptions {
   /** Rejette si une dépendance manque. */
   checkReady: () => Promise<void>;
   routes: (app: FastifyInstance) => void;
+}
+
+/**
+ * Seul le voisin direct (Traefik) peut annoncer l'adresse du client, qu'il ajoute en dernier dans
+ * X-Forwarded-For. Les valeurs précédentes viennent du client : elles sont ignorées, même privées.
+ */
+export function trustNearestProxy(trusted: string): (address: string, hop: number) => boolean {
+  const isTrusted = proxyAddr.compile(trusted.split(',').map((range) => range.trim()));
+  return (address, hop) => hop === 0 && isTrusted(address, hop);
 }
 
 const CORRELATION_ID = /^[\w.-]{8,128}$/;
@@ -42,7 +52,7 @@ export async function buildServer(options: HttpOptions): Promise<FastifyInstance
   const app = Fastify({
     logger: false,
     bodyLimit: config.BODY_LIMIT_BYTES,
-    trustProxy: config.TRUSTED_PROXIES,
+    trustProxy: trustNearestProxy(config.TRUSTED_PROXIES),
     requestTimeout: 15_000,
     genReqId: (request) => {
       const received = request.headers['x-request-id'];

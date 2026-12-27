@@ -22,6 +22,36 @@ describe('socle HTTP', () => {
     expect((await from('203.0.113.1', '/health/ready')).statusCode).toBe(200);
   });
 
+  describe('avec un X-Forwarded-For forgé, différent à chaque requête', () => {
+    const TRAEFIK = '10.244.0.5';
+    const flood = async (remoteAddress: string, header: (fake: string) => string) => {
+      const codes = [];
+      for (let i = 1; i <= 6; i++) {
+        const response = await test.app.inject({
+          url: '/api/categories',
+          remoteAddress,
+          headers: { 'x-forwarded-for': header(`198.51.100.${i}`) },
+        });
+        codes.push(response.statusCode);
+      }
+      return codes;
+    };
+    const limited = [200, 200, 200, 200, 200, 429];
+
+    it('limite un client direct, qui n’est pas un mandataire de confiance', async () => {
+      expect(await flood('203.0.113.20', (fake) => fake)).toEqual(limited);
+    });
+    it('ne retient derrière Traefik que l’adresse ajoutée par Traefik', async () => {
+      expect(await flood(TRAEFIK, (fake) => `${fake}, 203.0.113.21`)).toEqual(limited);
+    });
+    it('résiste aussi quand le client a une adresse privée', async () => {
+      expect(await flood(TRAEFIK, (fake) => `${fake}, 10.0.0.77`)).toEqual(limited);
+    });
+    it('compte séparément les vrais clients de Traefik', async () => {
+      expect(await flood(TRAEFIK, (fake) => fake)).toEqual(Array(6).fill(200));
+    });
+  });
+
   it('pose les en-têtes de sécurité et reprend un identifiant de corrélation sain', async () => {
     const get = (id: string) => test.app.inject({ url: '/api/inconnu', headers: { 'x-request-id': id, 'x-forwarded-for': '203.0.113.3' } });
     const response = await get('trace-12345');

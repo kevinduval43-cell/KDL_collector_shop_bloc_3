@@ -1,3 +1,4 @@
+import './tests/support/localhost-dns.js';
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
