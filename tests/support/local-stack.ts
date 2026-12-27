@@ -17,7 +17,7 @@ import { controlService } from '../../services/control/src/service.js';
 import { KEYCLOAK_IMAGE, POSTGRES_IMAGE, RABBITMQ_IMAGE } from './images.js';
 
 const PORT = Number(process.env.STACK_PORT ?? 4173);
-const ORIGIN = `http://localhost:${PORT}`;
+const ORIGIN = `http://${process.env.STACK_HOST ?? 'localhost'}:${PORT}`;
 const WEB_IMAGE = process.env.WEB_IMAGE ?? 'collector/web:local';
 const secret = () => randomBytes(12).toString('hex');
 
