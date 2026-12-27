@@ -1,0 +1,10 @@
+# Suppression d'un pod catalogue pendant 100 requêtes HTTPS (scripts/demo.sh panne), 2026-12-27 16:33:15
+pod "catalog-59f8947f9d-2s4jx" deleted from collector namespace
+requetes_reussies=100 requetes_en_echec=0
+NAME                       READY   STATUS    RESTARTS   AGE
+catalog-59f8947f9d-49qhm   1/1     Running   0          6m3s
+catalog-59f8947f9d-5688j   1/1     Running   0          30s
+catalog-59f8947f9d-56h77   1/1     Running   0          2m53s
+catalog-59f8947f9d-d2hh4   1/1     Running   0          2m23s
+catalog-59f8947f9d-drnf5   1/1     Running   0          2m38s
+catalog-59f8947f9d-pjt9v   1/1     Running   0          2m38s

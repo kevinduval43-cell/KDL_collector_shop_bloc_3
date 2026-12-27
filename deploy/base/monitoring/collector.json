@@ -208,6 +208,38 @@
           "legendFormat": "{{service}}"
         }
       ]
+    },
+    {
+      "id": 7,
+      "title": "Connexion au broker (1 = établie)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (service) (rabbitmq_connected)",
+          "legendFormat": "{{service}}"
+        }
+      ]
     }
   ]
 }

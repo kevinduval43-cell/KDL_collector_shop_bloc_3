@@ -47,6 +47,10 @@ if [ "${1:-}" != "--sans-ouverture" ]; then
       *) xdg-open https://collector.localhost:8443 ;;
     esac) >/dev/null 2>&1 &
 fi
+if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
+  echo "Le port 8443 est déjà utilisé (autre redirection en cours ?) : plateforme déployée, rien à ouvrir de plus."
+  exit 0
+fi
 echo "Redirection des ports 8443 (HTTPS) et 8080 (HTTP) active ; Ctrl+C pour l'arrêter."
 while true; do
   kubectl --context "$KCTX" -n traefik port-forward svc/traefik 8443:443 8080:80 >/dev/null || true

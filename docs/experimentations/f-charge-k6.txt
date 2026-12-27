@@ -1,0 +1,49 @@
+# Test de charge k6 dans le cluster (scripts/demo.sh charge), 2026-12-27 16:33:15
+16:30:34 catalog   Deployment/catalog   cpu: 10%/70%   2     6     2     15m
+16:30:44 catalog   Deployment/catalog   cpu: 10%/70%   2     6     2     15m
+16:30:55 catalog   Deployment/catalog   cpu: 46%/70%   2     6     2     16m
+16:31:05 catalog   Deployment/catalog   cpu: 94%/70%   2     6     2     16m
+16:31:15 catalog   Deployment/catalog   cpu: 94%/70%   2     6     2     16m
+16:31:26 catalog   Deployment/catalog   cpu: 147%/70%   2     6     3     16m
+16:31:36 catalog   Deployment/catalog   cpu: 177%/70%   2     6     5     16m
+16:31:46 catalog   Deployment/catalog   cpu: 177%/70%   2     6     5     17m
+16:31:57 catalog   Deployment/catalog   cpu: 119%/70%   2     6     6     17m
+16:32:07 catalog   Deployment/catalog   cpu: 121%/70%   2     6     6     17m
+16:32:17 catalog   Deployment/catalog   cpu: 121%/70%   2     6     6     17m
+16:32:28 catalog   Deployment/catalog   cpu: 98%/70%   2     6     6     17m
+16:32:38 catalog   Deployment/catalog   cpu: 83%/70%   2     6     6     17m
+16:32:49 catalog   Deployment/catalog   cpu: 83%/70%   2     6     6     18m
+16:32:59 catalog   Deployment/catalog   cpu: 74%/70%   2     6     6     18m
+  █ THRESHOLDS
+
+    dropped_iterations
+    ✓ 'count<100' count=0
+
+    http_req_duration{scenario:bout_en_bout}
+    ✓ 'p(95)<500' p(95)=10.16ms
+
+    http_req_duration{scenario:capacite}
+    ✓ 'p(95)<500' p(95)=6.78ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 30200   215.715946/s
+    checks_succeeded...: 100.00% 30200 out of 30200
+    checks_failed......: 0.00%   0 out of 30200
+
+    ✓ statut 200
+
+    HTTP
+    http_req_duration..............: avg=4.06ms min=588.33µs med=2.62ms max=310.5ms  p(90)=5.05ms p(95)=7.17ms
+      { expected_response:true }...: avg=4.06ms min=588.33µs med=2.62ms max=310.5ms  p(90)=5.05ms p(95)=7.17ms
+      { scenario:bout_en_bout }....: avg=5.45ms min=2.36ms   med=4.53ms max=91.66ms  p(90)=7.8ms  p(95)=10.16ms
+      { scenario:capacite }........: avg=3.99ms min=588.33µs med=2.56ms max=310.5ms  p(90)=4.77ms p(95)=6.78ms
+    http_req_failed................: 0.00%  0 out of 30200
+    http_reqs......................: 30200  215.715946/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s

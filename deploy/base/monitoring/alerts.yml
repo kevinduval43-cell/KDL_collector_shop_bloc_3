@@ -14,3 +14,8 @@ groups:
         for: 2m
         labels: { severity: warning }
         annotations: { summary: "p95 supérieur à 500 ms sur 5 minutes" }
+      - alert: BrokerDeconnecte
+        expr: min by (service) (rabbitmq_connected) == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.service }} n'est plus connecté à RabbitMQ" }

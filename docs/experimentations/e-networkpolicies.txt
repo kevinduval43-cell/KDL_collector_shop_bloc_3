@@ -1,0 +1,21 @@
+# Vérification des NetworkPolicies (Calico), 2026-12-27 16:23:57
+## depuis le pod catalog
+1.1.1.1:443 BLOQUE
+control:3001 BLOQUE
+grafana:3000 BLOQUE
+keycloak:8080 OUVERT
+postgres:5432 OUVERT
+rabbitmq:5672 OUVERT
+## depuis le pod web
+postgres:5432 BLOQUE
+rabbitmq:5672 BLOQUE
+catalog:3000 BLOQUE
+keycloak:8080 BLOQUE
+## contre-épreuve : depuis web, toutes les NetworkPolicies supprimées
+postgres:5432 OUVERT
+rabbitmq:5672 OUVERT
+catalog:3000 OUVERT
+## depuis web, politiques réappliquées
+postgres:5432 BLOQUE
+rabbitmq:5672 BLOQUE
+catalog:3000 BLOQUE
