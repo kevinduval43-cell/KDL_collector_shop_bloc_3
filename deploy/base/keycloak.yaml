@@ -56,8 +56,29 @@ spec:
             limits: { cpu: "2", memory: 1Gi }
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
-          volumeMounts: [{ name: realm, mountPath: /opt/keycloak/data/import }]
+          volumeMounts:
+            - { name: quarkus, mountPath: /opt/keycloak/lib/quarkus }
+            - { name: data, mountPath: /opt/keycloak/data }
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+            - { name: tmp, mountPath: /tmp }
+      # "start" reconstruit l'application au démarrage : ce répertoire doit être inscriptible.
+      initContainers:
+        - name: quarkus
+          image: quay.io/keycloak/keycloak:26.8.1
+          command: [sh, -c, "cp -r /opt/keycloak/lib/quarkus/. /quarkus/"]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts: [{ name: quarkus, mountPath: /quarkus }]
       volumes:
+        - { name: quarkus, emptyDir: {} }
+        - { name: data, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
         - name: realm
           configMap: { name: keycloak-realm }

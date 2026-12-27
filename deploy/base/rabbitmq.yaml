@@ -45,8 +45,30 @@ spec:
             limits: { cpu: "1", memory: 600Mi }
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
-          volumeMounts: [{ name: data, mountPath: /var/lib/rabbitmq }]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/rabbitmq }
+            - { name: config, mountPath: /etc/rabbitmq }
+            - { name: logs, mountPath: /var/log/rabbitmq }
+            - { name: tmp, mountPath: /tmp }
+      # La configuration livrée par l'image est copiée dans un volume inscriptible.
+      initContainers:
+        - name: config
+          image: rabbitmq:4.3.9-alpine
+          command: [sh, -c, "cp -r /etc/rabbitmq/. /config/"]
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts: [{ name: config, mountPath: /config }]
+      volumes:
+        - { name: config, emptyDir: {} }
+        - { name: logs, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
   volumeClaimTemplates:
     - metadata: { name: data }
       spec:
