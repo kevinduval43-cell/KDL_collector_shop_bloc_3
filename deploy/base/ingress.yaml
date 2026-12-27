@@ -58,10 +58,17 @@ spec:
       priority: 20
       middlewares: [{ name: security-headers }, { name: rate-limit }]
       services: [{ name: catalog, port: 3000 }]
+    # Keycloak : seuls le realm "collector" et les fichiers statiques sont publiés. La console
+    # d'administration, le realm "master" et tout autre chemin sous /auth sont refusés.
     - kind: Rule
-      match: Host(`collector.localhost`) && PathPrefix(`/auth`)
+      match: Host(`collector.localhost`) && (PathPrefix(`/auth/realms/collector/`) || PathPrefix(`/auth/resources/`))
       priority: 20
       middlewares: [{ name: security-headers }, { name: rate-limit }]
+      services: [{ name: keycloak, port: 8080 }]
+    - kind: Rule
+      match: Host(`collector.localhost`) && PathPrefix(`/auth`)
+      priority: 10
+      middlewares: [{ name: deny }]
       services: [{ name: keycloak, port: 8080 }]
     - kind: Rule
       match: Host(`collector.localhost`)
