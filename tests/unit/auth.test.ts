@@ -40,6 +40,14 @@ describe('vérification des jetons', () => {
     }
   });
 
+  it('n’accepte que RS256, même avec une clé reconnue', async () => {
+    const { publicKey, privateKey } = await generateKeyPair('PS256');
+    const strict = createTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, keys: async () => publicKey });
+    const token = await new SignJWT({}).setProtectedHeader({ alg: 'PS256' }).setSubject('u').setIssuer(ISSUER)
+      .setAudience(AUDIENCE).setExpirationTime('5m').sign(privateKey);
+    await expect(strict(token)).rejects.toMatchObject({ statusCode: 401 });
+  });
+
   it('répond 503, et non 401, si le fournisseur d’identité est injoignable', async () => {
     const offline = createTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, keys: remoteKeys('http://127.0.0.1:1/certs') });
     await expect(offline(await identity.token())).rejects.toMatchObject({ statusCode: 503 });
