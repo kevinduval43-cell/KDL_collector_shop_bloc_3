@@ -21,7 +21,7 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 **C. Performance sous charge.** Mesure la latence au 95e percentile et le taux d'échec HTTP pendant le scénario k6 `tests/load/catalog.js`, exécuté dans le cluster (`scripts/demo.sh charge`). Ce scénario lit le catalogue public. Un scénario de capacité appelle directement le service catalogue et déclenche le HPA. Un scénario de bout en bout passe par Traefik en HTTPS, sous la limite de débit de l'application. Les deux scénarios ont le même seuil. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
 
-**D. Sécurité.** Compte les vulnérabilités critiques ou hautes pour lesquelles un correctif existe. Tout secret détecté par Gitleaks est traité comme critique. Le seuil est atteint lorsque le compteur vaut 0 sur la branche principale.
+**D. Sécurité.** Compte les vulnérabilités critiques ou hautes pour lesquelles un correctif existe. Trivy bloque les images qui en contiennent (niveaux HIGH et CRITICAL, vulnérabilités corrigeables seulement). Son analyse des manifestes ne retient qu'une exception, justifiée dans `deploy/security/trivy-ignore.rego`. Tout secret détecté par Gitleaks est traité comme critique. Le seuil est atteint lorsque le compteur vaut 0 sur la branche principale.
 
 ### Comment le suivi évite la dette technique
 
@@ -59,50 +59,39 @@ Le pipeline est défini dans `.github/workflows/ci.yml`. Il s'exécute sur chaqu
 
 ```mermaid
 flowchart TD
-  PR[Pull request] --> S[Lint, build, typage]
-  PR --> U[Tests unitaires et couverture]
-  PR --> I[Tests d'intégration Testcontainers]
-  PR --> C[CodeQL]
-  PR --> G[Gitleaks, historique complet]
-  PR --> N[npm audit, niveau high]
-  PR --> T[Trivy sur manifestes et Dockerfiles]
-  U --> Q[SonarQube Cloud, quality gate]
-  U --> IM[Build des 3 images et Trivy]
-  S --> D[Déploiement kind éphémère et recette]
+  T[Pull request ou push sur main] --> S[statique : lint, build, typage]
+  T --> U[unitaires : tests et couverture]
+  T --> I[integration : Testcontainers]
+  T --> C[codeql]
+  T --> G[secrets : Gitleaks]
+  T --> N[dependances : npm audit]
+  T --> M[manifestes : Trivy]
+  T --> IM[images : build et Trivy, 3 services]
+  U --> SO[sonar : quality gate]
+  S --> D[deploiement : kind, acceptance, suppression d'un pod]
+  U --> D
   I --> D
   IM --> D
-  D --> A[Acceptance Playwright US1 à US6]
-  A --> P[Suppression d'un pod pendant des requêtes]
-  Q --> V{Tous les contrôles verts ?}
-  S --> V
-  I --> V
-  C --> V
-  G --> V
-  N --> V
-  T --> V
-  IM --> V
-  P --> V
-  V -->|non| X[Fusion bloquée, retour à l'auteur]
-  V -->|oui| M[Fusion sur main]
-  M --> R[Mêmes contrôles sur main]
-  R --> PUB[Push GHCR avec tag SHA]
-  PUB --> O[Approbation manuelle]
-  O -.->|cible, non implémenté en V1| PROD[Production]
+  S & U & I & C & G & N & M & IM & SO & D -.->|un échec| X[Fusion bloquée]
+  S & U & I & C & G & N & M & IM & SO & D -->|sur main seulement| P[publication : GHCR, tag SHA]
+  P -.->|cible, non implémentée en V1| AP[Approbation manuelle]
+  AP -.-> PROD[Production]
 ```
 
 Points clés :
 
-- Le quality gate SonarQube ne dépend que des tests unitaires. Les autres jobs ne le bloquent pas.
-- La recette (déploiement kind, Playwright, suppression d'un pod) s'exécute sur chaque pull request, et pas seulement après fusion.
-- La publication GHCR ne vient qu'en dernier, sur `main`, après la recette. Seules les images qui ont passé toutes les portes sont publiées, avec le tag SHA du commit.
-- Le blocage de la fusion repose sur la règle de protection de la branche `main`, qui doit exiger ces contrôles. Ce réglage reste à confirmer sur le dépôt.
+- `statique`, `unitaires`, `integration`, `codeql`, `secrets`, `dependances`, `manifestes` et `images` démarrent en parallèle. `sonar` n'attend que `unitaires`.
+- `deploiement` attend `statique`, `unitaires`, `integration` et `images`. Il s'exécute sur chaque pull request : la recette (acceptance et suppression d'un pod) ne dépend pas de la fusion.
+- `publication` n'existe que sur `main`. Elle attend tous les autres jobs, y compris `deploiement`. Seules les images qui ont passé toutes les portes sont publiées, avec le tag SHA du commit.
+- La branche `main` est protégée : 12 contrôles sont requis et aucun push direct n'est autorisé. Un job en échec bloque donc la fusion.
+- La production est une cible. Elle n'est pas implémentée dans la V1 et `ci.yml` ne contient ni approbation ni déploiement de production.
 - Le cluster kind est créé et détruit à chaque exécution, ce qui garantit un environnement propre.
 
 ## 4. Politique de tests
 
 | Type | Objectif | Outil | Responsable | Quand | Résultat attendu | Statut |
 |---|---|---|---|---|---|---|
-| Unitaire | Vérifier les règles de contrôle et la validation des entrées | Vitest | Développeurs | Chaque pull request | Tests verts, couverture ≥ 80 % sur le code de service | V1 |
+| Unitaire | Vérifier les règles de contrôle et la validation des entrées | Vitest | Développeurs | Chaque pull request | Tests verts, couverture ≥ 80 % sur les services et le code partagé | V1 |
 | Intégration | Vérifier SQL, outbox et échanges RabbitMQ avec de vraies dépendances | Vitest, Testcontainers (PostgreSQL, RabbitMQ) | Développeurs | Chaque pull request | Base et broker éphémères, tests verts | V1 |
 | Acceptance | Vérifier les parcours des US1 à US6 (soumission, contrôle, catalogue, prix, catégories) | Playwright | Lead developer | Sur cluster kind, à chaque pull request et sur `main` | Parcours complet vert | V1 |
 | Non-régression | Garantir que les fonctionnalités validées restent valides | Suites Vitest et Playwright relancées | Toute l'équipe | Chaque pull request | Aucun test précédemment vert ne passe au rouge | V1 |
