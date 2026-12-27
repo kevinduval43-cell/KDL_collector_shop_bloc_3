@@ -45,7 +45,8 @@ flowchart LR
 - Audience exigée : `collector-api`. Rôles de realm (`realm_access.roles`) : `buyer`, `seller`, `admin`.
 - Namespace : `collector`. Services : `web:8080`, `catalog:3000`, `control:3001`, `postgres:5432`, `rabbitmq:5672`, `keycloak:8080`.
 - Images : `collector/web`, `collector/catalog`, `collector/control`. Conteneurs non root, système de fichiers en lecture seule (`/tmp` inscriptible).
-- Chaque service expose `/health/live`, `/health/ready` (base et broker joignables) et `/metrics`. Traefik ne publie jamais ces chemins.
+- Chaque service expose `/health/live`, `/health/ready` (base joignable) et `/metrics`. Traefik ne publie jamais ces chemins.
+- Une panne du broker ne rend pas un service indisponible : la table `outbox` conserve les messages. Elle est signalée par la métrique `rabbitmq_connected` et une alerte.
 - Migrations SQL exécutées au démarrage sous verrou consultatif PostgreSQL.
 - Arrêt propre sur `SIGTERM`. Journaux JSON sur la sortie standard, avec identifiant de corrélation.
 
@@ -97,7 +98,7 @@ Le catalogue ne contient aucune donnée personnelle du vendeur. Erreurs : 400 in
 | `PHOTO_MISSING` | aucune photo | refus |
 | `DESCRIPTION_TOO_SHORT` | moins de 30 caractères utiles | refus |
 | `CONTACT_INFO` | email ou téléphone dans le titre ou la description, même déguisé | refus |
-| `PRICE_SUSPICIOUS` | prix supérieur au plafond de référence de la catégorie | refus et alerte |
+| `PRICE_SUSPICIOUS` | prix supérieur au plafond de référence de la catégorie | refus et alerte à la soumission ; alerte seule après un changement de prix |
 | `PRICE_JUMP` | variation de plus de 50 % | alerte, l'article reste en ligne |
 
 L'API accepte une liste de photos vide ou une description courte : c'est le contrôle qui décide et explique le refus.

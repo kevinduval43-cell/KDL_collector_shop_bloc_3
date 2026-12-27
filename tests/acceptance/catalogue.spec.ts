@@ -60,6 +60,10 @@ test.describe('US3 Parcourir le catalogue', () => {
     const seller = await signedIn(browser, 'SELLER', '/vendre');
     await expect(seller.getByLabel('Titre')).toBeVisible();
     await expectAccessible(seller);
+    await seller.setViewportSize({ width: 360, height: 740 });
+    // Le nom du site tient sur une ligne, même avec le menu complet du vendeur.
+    expect((await seller.getByRole('link', { name: 'Collector.shop' }).boundingBox())?.height).toBeLessThan(35);
+    expect(await seller.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await seller.getByRole('link', { name: 'Mes articles' }).click();
     await expect(seller.getByRole('heading', { name: 'Mes articles' })).toBeVisible();
     await expectAccessible(seller);

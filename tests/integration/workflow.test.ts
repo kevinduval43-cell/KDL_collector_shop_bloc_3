@@ -91,6 +91,21 @@ describe('parcours complet avec PostgreSQL et RabbitMQ', () => {
     expect(alert).toMatchObject({ code: 'PRICE_JUMP', oldPriceCents: 12_000, priceCents: 5_000 });
   });
 
+  it('alerte quand des hausses répétées de 49 % dépassent le plafond, sans retirer l’article', async () => {
+    const { id } = await submit({ ...validArticle, priceCents: 20_000 });
+    await decided(id);
+    const headers = await stack.headers(['seller'], { sub: 'seller-1' });
+    for (const priceCents of [29_800, 44_402, 66_158]) {
+      const response = await catalog.app.inject({ method: 'PATCH', url: `/api/articles/${id}/price`, headers, payload: { priceCents } });
+      expect(response.statusCode).toBe(200);
+    }
+    await waitFor(async () => (await stack.count('control', 'alerts WHERE article_id = $1', [id])) > 0, 'alerte de plafond');
+    await waitFor(async () => (await stack.count('catalog', 'outbox WHERE published_at IS NULL')) === 0, 'envoi');
+    const { rows } = await stack.databases.control.query('SELECT code, price_cents FROM alerts WHERE article_id = $1', [id]);
+    expect(rows).toEqual([{ code: 'PRICE_SUSPICIOUS', price_cents: 66_158 }]);
+    expect((await catalog.app.inject(`/api/articles/${id}`)).json()).toMatchObject({ priceCents: 66_158 });
+  });
+
   it('ne perd ni ne double aucun événement avec plusieurs réplicas', async () => {
     const articles = await Promise.all(Array.from({ length: 40 }, () => submit(validArticle, 'seller-bulk')));
     await Promise.all(articles.map(({ id }) => decided(id, 'seller-bulk')));

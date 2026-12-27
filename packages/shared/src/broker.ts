@@ -95,8 +95,19 @@ export class Broker {
     } catch (error) {
       this.options.logger.debug({ err: error }, 'fermeture de RabbitMQ déjà en cours');
     }
-    this.channel = undefined;
+    this.detach();
+  }
+
+  private attach(connection: ChannelModel, channel: ConfirmChannel): void {
+    this.connection = connection;
+    this.channel = channel;
+    this.options.metrics.brokerConnected.set(1);
+  }
+
+  private detach(): void {
     this.connection = undefined;
+    this.channel = undefined;
+    this.options.metrics.brokerConnected.set(0);
   }
 
   private async connect(): Promise<void> {
@@ -107,8 +118,7 @@ export class Broker {
     const onLost = (error?: unknown) => {
       if (lost) return;
       lost = true;
-      this.channel = undefined;
-      this.connection = undefined;
+      this.detach();
       this.consumerTags.length = 0;
       connection.close().catch(() => undefined);
       if (this.closing) return;
@@ -124,8 +134,7 @@ export class Broker {
       channel.on('return', (message) => this.unroutable.add(String(message.properties.messageId)));
       await this.declareTopology(channel);
       await channel.prefetch(PREFETCH);
-      this.connection = connection;
-      this.channel = channel;
+      this.attach(connection, channel);
       for (const [queue, handler] of this.handlers) {
         const { consumerTag } = await channel.consume(queue, (message) => {
           if (!message) return onLost(new Error('abonnement annulé par le broker'));
@@ -138,8 +147,7 @@ export class Broker {
     } catch (error) {
       if (lost) return;
       lost = true;
-      this.channel = undefined;
-      this.connection = undefined;
+      this.detach();
       connection.close().catch(() => undefined);
       throw error;
     }

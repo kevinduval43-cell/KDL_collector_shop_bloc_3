@@ -73,20 +73,31 @@ describe('pannes et messages anormaux', () => {
     expect(rejected.properties.headers?.['x-attempts']).toBe(3);
   });
 
-  it('garde les événements pendant une panne de RabbitMQ et les envoie au retour', async () => {
+  const connected = async (service: Service) => /^rabbitmq_connected\{.*\} 1$/m.test((await service.app.inject('/metrics')).body);
+
+  it('sert le catalogue et accepte les soumissions pendant une panne de RabbitMQ, puis livre au retour', async () => {
     const control = await stack.startReady('control');
+    await Promise.all([catalog, control].map((service) => waitFor(() => connected(service), 'connexion initiale')));
+    const ids: string[] = [];
     await rabbit('stop_app');
-    let id: string;
     try {
-      await waitFor(async () => (await catalog.app.inject('/health/ready')).statusCode === 503, 'panne visible');
-      id = await submit();
-      expect((await catalog.app.inject('/health/live')).statusCode).toBe(200);
-      expect(await stack.count('catalog', 'outbox WHERE published_at IS NULL')).toBe(1);
+      for (const service of [catalog, control]) {
+        await waitFor(async () => !(await connected(service)), 'panne visible dans les métriques');
+        expect((await service.app.inject('/health/ready')).statusCode).toBe(200);
+      }
+      expect((await catalog.app.inject('/api/articles')).json<{ total: number }>().total).toBeGreaterThan(0);
+      ids.push(await submit(), await submit());
+      expect(await stack.count('catalog', 'outbox WHERE published_at IS NULL')).toBe(2);
+      expect(await Promise.all(ids.map(statusOf))).toEqual(['pending', 'pending']);
+      // Un pod recréé pendant la panne doit lui aussi pouvoir servir.
+      const restarted = await stack.startReady('catalog');
+      expect((await restarted.app.inject('/api/articles')).statusCode).toBe(200);
     } finally {
       await rabbit('start_app');
     }
-    await published(id);
-    await Promise.all([stack.ready(catalog), stack.ready(control)]);
+    await Promise.all(ids.map(published));
+    expect(await stack.count('control', 'reviews WHERE article_id = ANY($1)', [ids])).toBe(2);
+    await Promise.all([catalog, control].map((service) => waitFor(() => connected(service), 'reconnexion')));
   });
 
   it('se rétablit quand PostgreSQL coupe les connexions', async () => {

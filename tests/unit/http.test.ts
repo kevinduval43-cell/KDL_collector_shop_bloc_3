@@ -54,7 +54,7 @@ it('masque une erreur interne, signale une dépendance absente, et ne journalise
     config: limits,
     logger: createLogger('test', 'info', { write: (line) => void lines.push(line) }),
     metrics: createMetrics('test'),
-    checkReady: () => Promise.reject(new UnavailableError('RabbitMQ injoignable.')),
+    checkReady: () => Promise.reject(new UnavailableError('Arrêt en cours.')),
     routes: (server) => {
       server.get('/bug', () => Promise.reject(new Error('mot de passe interne')));
       server.get('/down', () => Promise.reject(new UnavailableError()));
@@ -65,7 +65,7 @@ it('masque une erreur interne, signale une dépendance absente, et ne journalise
   expect(bug.body).not.toContain('mot de passe');
   expect((await app.inject('/down')).headers['retry-after']).toBe('5');
   const ready = await app.inject('/health/ready');
-  expect([ready.statusCode, ready.json()]).toEqual([503, { status: 'unavailable', reason: 'RabbitMQ injoignable.' }]);
+  expect([ready.statusCode, ready.json()]).toEqual([503, { status: 'unavailable', reason: 'Arrêt en cours.' }]);
   expect(lines.join('')).toContain('"statusCode":500');
   expect(lines.join('')).not.toContain('jeton-secret');
   await app.close();

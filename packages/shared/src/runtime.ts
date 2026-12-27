@@ -68,7 +68,7 @@ export async function createService(definition: ServiceDefinition, config: Servi
     checkReady: async () => {
       if (stopping) throw new UnavailableError('Arrêt en cours.');
       if (!migrated) throw new UnavailableError('Base de données en préparation.');
-      if (!broker.connected) throw new UnavailableError('RabbitMQ injoignable.');
+      // Le broker n'est pas exigé : l'outbox garde les événements pendant sa panne.
       await db.query('SELECT 1');
     },
   });
