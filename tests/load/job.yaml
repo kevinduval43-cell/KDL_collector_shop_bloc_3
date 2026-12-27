@@ -1,0 +1,48 @@
+# Autorise k6 à joindre Traefik (le flux vers catalog est déclaré dans la base).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: egress-k6-traefik }
+spec:
+  podSelector: { matchLabels: { app: k6 } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: traefik } } }]
+      ports: [{ port: 8443 }]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: k6 }
+spec:
+  backoffLimit: 0
+  template:
+    metadata: { labels: { app: k6 } }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0
+          args: [run, /scripts/catalog.js]
+          env:
+            - { name: TRAEFIK_IP, value: TRAEFIK_CLUSTER_IP }
+            # TLS vérifié avec l'autorité interne, sans désactiver le contrôle du certificat.
+            - { name: SSL_CERT_FILE, value: /ca/ca.crt }
+          resources:
+            requests: { cpu: 200m, memory: 128Mi }
+            limits: { cpu: "2", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+            - { name: ca, mountPath: /ca }
+      volumes:
+        - name: scripts
+          configMap: { name: k6-script }
+        - name: ca
+          secret: { secretName: collector-tls, items: [{ key: ca.crt, path: ca.crt }] }
