@@ -78,7 +78,7 @@ export const en: Record<MessageKey, string> = {
   reason_PHOTO_MISSING: 'Add at least one photo.',
   reason_DESCRIPTION_TOO_SHORT: 'Describe it further: at least 30 letters or digits.',
   reason_CONTACT_INFO: 'Remove the email or phone number from the title and description.',
-  reason_PRICE_SUSPICIOUS: 'Lower the price: it is far above others in this category.',
+  reason_PRICE_SUSPICIOUS: 'Lower the price: it is above the ceiling for this category.',
   announceSubmitted: '“{title}” is sent for checking.',
   announce_published: '“{title}” is published.',
   announce_rejected: '“{title}” is refused. The reasons are shown.',

@@ -76,7 +76,7 @@ export const fr = {
   reason_PHOTO_MISSING: 'Ajoutez au moins une photo.',
   reason_DESCRIPTION_TOO_SHORT: 'Décrivez davantage : au moins 30 lettres ou chiffres.',
   reason_CONTACT_INFO: "Retirez l'email ou le téléphone du titre et de la description.",
-  reason_PRICE_SUSPICIOUS: 'Baissez le prix : il dépasse largement ceux de la catégorie.',
+  reason_PRICE_SUSPICIOUS: 'Baissez le prix : il dépasse le plafond de la catégorie.',
   announceSubmitted: '« {title} » est envoyé au contrôle.',
   announce_published: '« {title} » est publié.',
   announce_rejected: '« {title} » est refusé. Les motifs sont affichés.',

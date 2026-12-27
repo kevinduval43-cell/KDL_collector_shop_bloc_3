@@ -35,7 +35,12 @@ function Alerts() {
                 <tr key={alert.id}>
                   <th scope="row">{t(`alert_${alert.code}`)}</th>
                   <td>
-                    <Link to={`/articles/${alert.articleId}`}>{alert.articleTitle ?? alert.articleId.slice(0, 8)}</Link>
+                    {/* Sans ancien prix, l'article a été refusé : il n'a pas de page publique. */}
+                    {alert.oldPriceCents === null ? (
+                      alert.articleTitle
+                    ) : (
+                      <Link to={`/articles/${alert.articleId}`}>{alert.articleTitle ?? alert.articleId.slice(0, 8)}</Link>
+                    )}
                   </td>
                   <td>
                     {alert.oldPriceCents !== null && (
