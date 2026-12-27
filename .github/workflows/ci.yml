@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Analyse de nuit (processus qualité) : de nouvelles vulnérabilités sont publiées sans commit.
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -124,7 +127,9 @@ jobs:
         with:
           scan-type: config
           scan-ref: tmp/scan
-          severity: CRITICAL
+          severity: HIGH,CRITICAL
+          # Exceptions ciblées (règle et ressource) et justifiées dans ce fichier.
+          ignore-policy: deploy/security/trivy-ignore.rego
           exit-code: "1"
 
   images:
@@ -146,12 +151,12 @@ jobs:
           file: ${{ matrix.dockerfile }}
           tags: collector/${{ matrix.service }}:${{ github.sha }}
           outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.service }}.tar
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # Sans cache : une couche "apk upgrade" réutilisée masquerait les correctifs récents.
+          no-cache: true
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           input: ${{ runner.temp }}/${{ matrix.service }}.tar
-          severity: CRITICAL
+          severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -163,7 +168,8 @@ jobs:
   publication:
     name: Publication GHCR
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [statique, unitaires, integration, sonar, codeql, secrets, dependances, manifestes, images]
+    # Ne publier que ce qui a passé toutes les portes, recette sur cluster comprise.
+    needs: [statique, unitaires, integration, sonar, codeql, secrets, dependances, manifestes, images, deploiement]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
