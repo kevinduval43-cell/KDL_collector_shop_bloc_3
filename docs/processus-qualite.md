@@ -10,7 +10,7 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 |---|---|---|---|---|---|
 | A | Couverture des tests unitaires du code de service | Maintenabilité, fiabilité | Vitest, SonarQube Cloud | ≥ 80 % | 87,7 % (SonarQube Cloud) |
 | B | Taux de duplication et note de maintenabilité | Maintenabilité | SonarQube Cloud | Duplication < 3 %, note A | 0,0 % de duplication, note A |
-| C | Latence p95 et taux d'erreur sous charge | Performance, fiabilité | k6, Prometheus | p95 < 500 ms, erreurs < 1 % | p95 5,1 ms par Traefik en HTTPS, 3,0 ms en direct ; 0 erreur sur 30 200 requêtes |
+| C | Latence p95 et taux d'erreur sous charge | Performance, fiabilité | k6, Prometheus | p95 < 500 ms, erreurs < 1 % | Trois passages de 30 200 requêtes, 0 erreur ; p95 de 4,6 à 5,9 ms par Traefik en HTTPS, de 3,0 à 3,8 ms en direct |
 | D | Vulnérabilités critiques ou hautes corrigeables | Sécurité | npm audit, Trivy, CodeQL, Gitleaks | 0 | 0 |
 
 ### Détail des indicateurs
@@ -25,7 +25,7 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 ### Lecture des mesures et axes d'amélioration
 
-Mesures du 27/12/2026, sur un seul poste. Au premier passage de la CI, SonarQube Cloud a bloqué la pull request : 3 bugs, 4,2 % de duplication et 66,1 % de couverture.
+Mesures du 27/12/2026, sur un seul poste. Au premier passage de la CI, SonarQube Cloud a refusé la pull request (la protection de `main` a été activée ensuite) : 3 bugs, 4,2 % de duplication et 66,1 % de couverture.
 
 | Id | Ce que la mesure montre | Limite | Axe d'amélioration |
 |---|---|---|---|
