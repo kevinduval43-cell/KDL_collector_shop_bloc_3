@@ -44,8 +44,11 @@ main:focus { outline: none; }
 .button-band:hover, .band-tools select:hover { border-color: var(--label); }
 
 @media (max-width: 47.99rem) {
-  .nav { order: 3; flex: 1 0 100%; }
-  .brand { flex: 1; font-size: 1.5rem; }
+  .band-inner { column-gap: 0.75rem; }
+  .brand { flex: 1; font-size: 1.5rem; white-space: nowrap; }
+  .band-tools { display: contents; }
+  .nav { order: 3; flex: 1 1 0; column-gap: 1.1rem; }
+  .band-tools select { order: 4; align-self: start; }
   .band-tools select, .button-band { padding-inline: 0.5rem; font-size: 0.95rem; }
   .filters { margin-inline: -1.25rem; overflow-x: auto; }
   .filters ul { flex-wrap: nowrap; width: max-content; padding: 0.35rem 1.25rem; }
