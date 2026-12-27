@@ -18,5 +18,7 @@ export default tseslint.config(
   },
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }], 'max-lines': ['error', 500], eqeqeq: 'error' } },
   { files: ['web/**/*.{ts,tsx}'], ...jsxA11y.flatConfigs.recommended },
+  // `role` est aussi une propriété de nos composants (rôle de l'utilisateur).
+  { files: ['web/**/*.tsx'], rules: { 'jsx-a11y/aria-role': ['error', { ignoreNonDOM: true }] } },
   { files: ['web/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
 );
