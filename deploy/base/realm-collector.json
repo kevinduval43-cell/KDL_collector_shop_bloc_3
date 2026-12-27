@@ -1,0 +1,121 @@
+{
+  "realm": "collector",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "accessTokenLifespan": 300,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "buyer"
+      },
+      {
+        "name": "seller"
+      },
+      {
+        "name": "admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "collector-web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://collector.localhost:8443/"
+      ],
+      "webOrigins": [
+        "https://collector.localhost:8443"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://collector.localhost:8443/"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-collector-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "collector-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "vendeur",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "vendeur@example.test",
+      "firstName": "Vendeur",
+      "lastName": "Démo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_SELLER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "seller"
+      ]
+    },
+    {
+      "username": "acheteur",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "acheteur@example.test",
+      "firstName": "Acheteur",
+      "lastName": "Démo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_BUYER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "buyer"
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@example.test",
+      "firstName": "Admin",
+      "lastName": "Démo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    }
+  ]
+}

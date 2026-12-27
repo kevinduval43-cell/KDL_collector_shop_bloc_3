@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Service
+metadata: { name: keycloak }
+spec:
+  selector: { app: keycloak }
+  ports: [{ name: http, port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: keycloak }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: keycloak } }
+  template:
+    metadata: { labels: { app: keycloak } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.1
+          args:
+            - start
+            - --import-realm
+            - --db=postgres
+            - --db-url=jdbc:postgresql://postgres:5432/keycloak
+            - --db-username=keycloak
+            - --http-enabled=true
+            - --http-relative-path=/auth
+            - --hostname=https://collector.localhost:8443/auth
+            # Les services lisent les clés par l'URL interne http://keycloak:8080.
+            - --hostname-backchannel-dynamic=true
+            - --proxy-headers=xforwarded
+            - --health-enabled=true
+            - --cache=local
+          envFrom: [{ secretRef: { name: keycloak } }]
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9000 }
+          startupProbe:
+            httpGet: { path: /auth/health/started, port: management }
+            periodSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /auth/health/ready, port: management }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /auth/health/live, port: management }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 200m, memory: 600Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts: [{ name: realm, mountPath: /opt/keycloak/data/import }]
+      volumes:
+        - name: realm
+          configMap: { name: keycloak-realm }

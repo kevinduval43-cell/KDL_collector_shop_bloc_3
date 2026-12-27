@@ -1,0 +1,70 @@
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata: { name: modern }
+spec:
+  minVersion: VersionTLS12
+  sniStrict: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: security-headers }
+spec:
+  headers:
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: same-origin
+---
+# Limite par adresse cliente. Derrière "kubectl port-forward" tous les navigateurs locaux
+# partagent une adresse : les valeurs restent larges pour un usage humain.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-limit }
+spec:
+  rateLimit:
+    average: 50
+    burst: 100
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: deny }
+spec:
+  ipAllowList:
+    sourceRange: [255.255.255.255/32]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: collector }
+spec:
+  entryPoints: [websecure]
+  tls:
+    secretName: collector-tls
+    options: { name: modern }
+  routes:
+    - kind: Rule
+      # Sondes et métriques jamais publiées.
+      match: Host(`collector.localhost`) && (PathRegexp(`(?i)^/(api/(control/)?)?(health|metrics)(/|$)`) || PathRegexp(`(?i)^/auth/(health|metrics)(/|$)`))
+      priority: 1000
+      middlewares: [{ name: deny }]
+      services: [{ name: web, port: 8080 }]
+    - kind: Rule
+      match: Host(`collector.localhost`) && PathPrefix(`/api/control`)
+      priority: 30
+      middlewares: [{ name: security-headers }, { name: rate-limit }]
+      services: [{ name: control, port: 3001 }]
+    - kind: Rule
+      match: Host(`collector.localhost`) && PathPrefix(`/api`)
+      priority: 20
+      middlewares: [{ name: security-headers }, { name: rate-limit }]
+      services: [{ name: catalog, port: 3000 }]
+    - kind: Rule
+      match: Host(`collector.localhost`) && PathPrefix(`/auth`)
+      priority: 20
+      middlewares: [{ name: security-headers }, { name: rate-limit }]
+      services: [{ name: keycloak, port: 8080 }]
+    - kind: Rule
+      match: Host(`collector.localhost`)
+      priority: 1
+      middlewares: [{ name: security-headers }, { name: rate-limit }]
+      services: [{ name: web, port: 8080 }]

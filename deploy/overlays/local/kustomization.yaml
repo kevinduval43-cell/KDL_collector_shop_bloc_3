@@ -1,0 +1,5 @@
+# Poste de développement : la base telle quelle (le tag des images est fixé par scripts/deploy.sh).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base

@@ -1,0 +1,11 @@
+# Cluster kind éphémère de l'intégration continue : montée en charge limitée.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target: { kind: HorizontalPodAutoscaler, name: catalog }
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3

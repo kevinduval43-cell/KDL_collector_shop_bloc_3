@@ -1,0 +1,33 @@
+# Autorité de certification interne puis certificat du site (renouvelé automatiquement).
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: { name: selfsigned }
+spec: { selfSigned: {} }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: collector-ca }
+spec:
+  isCA: true
+  commonName: Collector.shop CA interne
+  secretName: collector-ca
+  duration: 8760h
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: selfsigned }
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: { name: collector-ca }
+spec: { ca: { secretName: collector-ca } }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: collector-tls }
+spec:
+  secretName: collector-tls
+  dnsNames: [collector.localhost]
+  duration: 2160h
+  renewBefore: 720h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  usages: [server auth, digital signature]
+  issuerRef: { name: collector-ca }
