@@ -181,3 +181,12 @@ et 288 réponses 429.
 
 `scripts/demo.sh panne` : suppression d'un pod du catalogue pendant 100 requêtes HTTPS
 successives, 100 réussites, 0 échec.
+
+### H. Démarrage à froid et recette
+
+Profil `collector` détruit puis `scripts/up.sh`. Le premier essai a échoué après plus de
+5 minutes : la résolution DNS de Docker Desktop (`lookup registry-1.docker.io ... no such
+host`) a fait échouer les téléchargements d'images et expirer Helm. La relance, sans autre
+correction, a abouti en 426 s (cluster déjà créé). La recette Playwright a ensuite réussi
+(15 tests sur 15), comme le scan Trivy des trois images (aucune vulnérabilité critique
+corrigeable).
