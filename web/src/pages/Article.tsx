@@ -49,7 +49,8 @@ export function ArticlePage() {
   if (error) {
     return (
       <>
-        <LoadError code={error} onRetry={reload} />
+        {/* Un identifiant mal formé dans l'adresse ne désigne aucun article. */}
+        <LoadError code={error === 'VALIDATION_ERROR' ? 'NOT_FOUND' : error} onRetry={reload} />
         <Link to="/">{t('backToCatalogue')}</Link>
       </>
     );

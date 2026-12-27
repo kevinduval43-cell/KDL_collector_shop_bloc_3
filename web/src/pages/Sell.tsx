@@ -23,8 +23,12 @@ export function SellPage() {
   const [sending, setSending] = useState(false);
   usePageTitle(t('sellTitle'));
 
-  const set = (name: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
+  const set = (name: keyof typeof EMPTY) => (event: { target: { value: string } }) => {
     setValues((previous) => ({ ...previous, [name]: event.target.value }));
+    clearError(name);
+  };
+  // L'erreur disparaît dès que le champ est repris ; il est revérifié à l'envoi.
+  const clearError = (name: keyof typeof EMPTY) => setErrors((previous) => ({ ...previous, [name]: undefined }));
   const priceCents = parseEuros(values.price);
   const commission = priceCents ? commissionCents(priceCents) : undefined;
 
@@ -104,9 +108,10 @@ export function SellPage() {
                   <input
                     type="checkbox"
                     checked={samples.includes(name)}
-                    onChange={(event) =>
-                      setSamples((previous) => (event.target.checked ? [...previous, name] : previous.filter((item) => item !== name)))
-                    }
+                    onChange={(event) => {
+                      setSamples((previous) => (event.target.checked ? [...previous, name] : previous.filter((item) => item !== name)));
+                      clearError('urls');
+                    }}
                   />
                   <img src={`/samples/${name}.svg`} alt={name.replace('-', ' ')} />
                 </label>
@@ -136,7 +141,7 @@ export function SellPage() {
               <p>{t('commissionEmpty')}</p>
             )}
           </section>
-          {(failure || Object.keys(errors).length > 0) && (
+          {(failure || Object.values(errors).some(Boolean)) && (
             <p role="alert" className="field-error">
               {failure ? errorText(failure) : t('errForm')}
             </p>

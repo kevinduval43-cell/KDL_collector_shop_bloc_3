@@ -32,6 +32,10 @@ test.describe('US1 Soumettre un article', () => {
     await expect(page.getByRole('alert')).toHaveText('Corrigez les champs signalés, puis renvoyez.');
     await expect(page.getByLabel('Titre')).toBeFocused();
     await expect(page.getByLabel('Titre')).toHaveAttribute('aria-invalid', 'true');
+    await page.getByLabel('Titre').fill('Robot');
+    await expect(page.getByLabel('Titre')).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByText('Le titre doit contenir')).toHaveCount(0);
+    await expect(page.getByText('Choisissez une catégorie.')).toBeVisible();
   });
 
   test('un visiteur reçoit 401 et un acheteur 403', async ({ browser, request }) => {

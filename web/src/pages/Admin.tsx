@@ -95,10 +95,10 @@ function CategoryForm() {
     <form className="category-form" onSubmit={(event) => void submit(event)} noValidate>
       <h2>{t('categoryTitle')}</h2>
       <Field label={t('categoryName')} error={errors.name}>
-        {(control) => <input {...control} value={name} onChange={(event) => setName(event.target.value)} />}
+        {(control) => <input {...control} value={name} onChange={(event) => { setName(event.target.value); setErrors((previous) => ({ max: previous.max })); }} />}
       </Field>
       <Field label={t('categoryMax')} hint={t('categoryMaxHint')} error={errors.max}>
-        {(control) => <input {...control} inputMode="decimal" value={max} onChange={(event) => setMax(event.target.value)} />}
+        {(control) => <input {...control} inputMode="decimal" value={max} onChange={(event) => { setMax(event.target.value); setErrors((previous) => ({ name: previous.name })); }} />}
       </Field>
       {errors.form && <p role="alert" className="field-error">{errors.form}</p>}
       <button className="button">{t('createCategory')}</button>
