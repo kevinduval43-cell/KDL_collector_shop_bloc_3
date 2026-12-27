@@ -24,8 +24,9 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund -w packages/shared -
 FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /app
-# npm et yarn ne servent pas à l'exécution : les retirer réduit la surface d'attaque.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn* /usr/local/bin/yarn*
+# Correctifs de sécurité parus depuis l'image de base. npm et yarn ne servent pas à
+# l'exécution : les retirer réduit la surface d'attaque.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn* /usr/local/bin/yarn*
 COPY --from=dependencies /app/node_modules node_modules
 COPY --from=dependencies /app/package.json ./
 COPY --from=build /app/packages/shared/package.json packages/shared/
