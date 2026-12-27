@@ -5,8 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rolesFromToken, safePath } from '../src/auth';
 import { parseEuros, parsePhotoUrls } from '../src/format';
 import { I18nProvider, translate } from '../src/i18n';
-import { en } from '../src/i18n/en';
-import { fr } from '../src/i18n/fr';
+import { messages } from '../src/i18n/messages';
 import { SellPage } from '../src/pages/Sell';
 
 describe('saisie des montants', () => {
@@ -18,9 +17,9 @@ describe('saisie des montants', () => {
 
 it('traduit chaque texte, avec les mêmes paramètres', () => {
   const params = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
-  for (const key of Object.keys(fr) as (keyof typeof fr)[]) {
-    expect(en[key], key).toBeTruthy();
-    expect(params(en[key]), key).toEqual(params(fr[key]));
+  for (const [key, { fr, en }] of Object.entries(messages)) {
+    expect(fr && en, key).toBeTruthy();
+    expect(params(en), key).toEqual(params(fr));
   }
   expect(translate('en', 'pageOf', { page: 1, pages: 3 })).toBe('Page 1 of 3');
 });
