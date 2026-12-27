@@ -32,7 +32,7 @@ export async function createTestApp(definition: ServiceDefinition, limits: { rat
   const guards = createGuards(createTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, keys: remoteKeys(identity.jwksUrl) }));
   const { routes, handler } = definition.setup({ db, guards, logger, metrics });
   const app = await buildServer({
-    config: { BODY_LIMIT_BYTES: 65_536, RATE_LIMIT_MAX: limits.rate ?? 100_000, RATE_LIMIT_WINDOW_MS: 60_000, TRUSTED_PROXIES: 'loopback' },
+    config: { BODY_LIMIT_BYTES: 65_536, RATE_LIMIT_MAX: limits.rate ?? 100_000, RATE_LIMIT_WINDOW_MS: 60_000, TRUSTED_PROXIES: 'loopback,uniquelocal' },
     logger,
     metrics,
     routes,
