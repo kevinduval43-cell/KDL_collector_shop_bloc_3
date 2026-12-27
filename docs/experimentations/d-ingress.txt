@@ -1,0 +1,23 @@
+ingress-nginx chart=4.15.1 installation_s=26
+traefik ressources_en_charge (cpu, memoire): 490m 55Mi
+traefik http_req_duration..............: med=1.15ms p(95)=2.03ms p(99)=15.89ms max=75.83ms
+traefik http_req_failed................: 0.00%  0 out of 20001
+traefik http_reqs......................: 20001  500.053405/s
+ingress-nginx ressources_en_charge (cpu, memoire): 223m 147Mi
+ingress-nginx http_req_duration..............: med=947.9µs p(95)=1.47ms p(99)=1.79ms max=17.9ms 
+ingress-nginx http_req_failed................: 0.00%  0 out of 20001
+ingress-nginx http_reqs......................: 20001  500.008391/s
+traefik ressources_en_charge (cpu, memoire): 594m 57Mi
+traefik http_req_duration..............: med=1.35ms p(95)=2.21ms p(99)=6.15ms max=62.18ms
+traefik http_req_failed................: 0.00%  0 out of 20000
+traefik http_reqs......................: 20000  500.02663/s
+ingress-nginx ressources_en_charge (cpu, memoire): 285m 154Mi
+ingress-nginx http_req_duration..............: med=1.13ms p(95)=1.88ms p(99)=4.25ms max=28.4ms
+ingress-nginx http_req_failed................: 0.00%  0 out of 20001
+ingress-nginx http_reqs......................: 20001  500.049545/s
+--- état amont relevé le 2026-12-27 (API GitHub) ---
+kubernetes/ingress-nginx archive=true dernier_push=2026-03-23T16:16:29Z
+derniere_version=controller-v1.15.1 publiee=2026-03-19T21:17:55Z
+--- taille des images dans le nœud (status.images, octets/10^6) ---
+image registry.k8s.io/ingress-nginx/controller 327 MB
+image traefik:v3.8.3 227 MB

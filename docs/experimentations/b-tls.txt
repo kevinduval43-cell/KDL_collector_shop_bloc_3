@@ -1,0 +1,19 @@
+emission_initiale_ms=1060 serial=06830BACCE281F892A4789F5F41AA158092FFCC9
+openssl_avec_CA: Verify return code: 0 (ok) New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+openssl_sans_CA: Verify return code: 21 (unable to verify the first certificate) New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+openssl_tls1.1: Verify return code: 0 (ok) New, (NONE), Cipher is (NONE)
+http_vers_https: 301 
+https_avec_CA_http_code=200
+reemission_apres_suppression_ms=698 avant=serial=06830BACCE281F892A4789F5F41AA158092FFCC9 apres=serial=3DE0243380A1D7E1D8E1853D01E1B96AEFBA3323
+renewalTime=2026-12-27T14:59:47Z notBefore=2026-12-27T14:57:47Z
+renouvellement_automatique_observe_apres_s=123 avant=serial=3DE0243380A1D7E1D8E1853D01E1B96AEFBA3323 apres=serial=1103340F86F97FA5222D0D514A33E8B043F7FC58
+openssl_apres_renouvellement: Verify return code: 0 (ok) New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+evenement: 2m11s   Normal   Issuing     certificate/web   Issuing certificate as Secret does not exist
+evenement: 2m22s   Normal   Generated   certificate/web   Stored new private key in temporary Secret resource "web-zq7r9"
+evenement: 2m22s   Normal   Requested   certificate/web   Created new CertificateRequest resource "web-1"
+evenement: 11s     Normal   Issuing     certificate/web   The certificate has been successfully issued
+evenement: 2m11s   Normal   Generated   certificate/web   Stored new private key in temporary Secret resource "web-5h97s"
+evenement: 2m11s   Normal   Requested   certificate/web   Created new CertificateRequest resource "web-2"
+evenement: 11s     Normal   Issuing     certificate/web   Renewing certificate as renewal was scheduled at 2026-12-27 14:59:47 +0000 UTC
+evenement: 11s     Normal   Generated   certificate/web   Stored new private key in temporary Secret resource "web-lrz98"
+evenement: 11s     Normal   Requested   certificate/web   Created new CertificateRequest resource "web-3"

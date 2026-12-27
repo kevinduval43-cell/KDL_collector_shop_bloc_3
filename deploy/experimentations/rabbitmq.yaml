@@ -1,0 +1,53 @@
+# Expérimentation A : broker unique, avec PVC (variable DATA_VOLUME remplacée par le script).
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  clusterIP: None
+  selector: { app: rabbitmq }
+  ports: [{ port: 5672 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels: { app: rabbitmq }
+  template:
+    metadata:
+      labels: { app: rabbitmq }
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext: { runAsUser: 100, runAsGroup: 101, fsGroup: 101 }
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.3.9-alpine
+          env:
+            - { name: RABBITMQ_DEFAULT_USER, value: exp }
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: { secretKeyRef: { name: exp-rabbitmq, key: password } }
+          ports: [{ containerPort: 5672 }]
+          readinessProbe:
+            exec: { command: [rabbitmq-diagnostics, -q, check_port_connectivity] }
+            initialDelaySeconds: 5
+            periodSeconds: 3
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 200m, memory: 300Mi }
+            limits: { memory: 600Mi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/rabbitmq }]
+      volumes:
+        - name: data
+          DATA_VOLUME
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rabbitmq-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 256Mi } }

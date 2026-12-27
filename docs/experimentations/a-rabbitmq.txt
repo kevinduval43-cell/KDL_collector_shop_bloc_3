@@ -1,0 +1,4 @@
+V1-pvc-transient-sans-confirm    brokerReadyAgainS=6 RESULT {"persistent":false,"confirm":false,"sent":6000,"uniqueReceived":3071,"lost":2929,"duplicates":0,"producerReconnects":1,"durationS":59}
+V2-pvc-persistant-sans-confirm   brokerReadyAgainS=9 RESULT {"persistent":true,"confirm":false,"sent":6000,"uniqueReceived":4210,"lost":1790,"duplicates":10,"producerReconnects":1,"durationS":70}
+V3-pvc-persistant-avec-confirm   brokerReadyAgainS=7 RESULT {"persistent":true,"confirm":true,"sent":6000,"uniqueReceived":6000,"lost":0,"duplicates":19,"producerReconnects":1,"durationS":89}
+V4-emptydir-persistant-confirm   brokerReadyAgainS=6 RESULT {"persistent":true,"confirm":true,"sent":6000,"uniqueReceived":4840,"lost":1160,"duplicates":0,"producerReconnects":1,"durationS":78}

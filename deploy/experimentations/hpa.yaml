@@ -1,0 +1,41 @@
+# Expérimentation C : service consommant du CPU à chaque requête, HPA de 2 à 6 réplicas.
+apiVersion: v1
+kind: Service
+metadata: { name: burn }
+spec:
+  selector: { app: burn }
+  ports: [{ port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: burn }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: burn } }
+  template:
+    metadata: { labels: { app: burn } }
+    spec:
+      containers:
+        - name: burn
+          image: node:22-alpine
+          command:
+            - node
+            - -e
+            - "require('http').createServer((q,s)=>{const t=Date.now()+5;while(Date.now()<t){}s.end('ok')}).listen(8080)"
+          readinessProbe: { httpGet: { path: /, port: 8080 }, periodSeconds: 3 }
+          resources:
+            requests: { cpu: 100m, memory: 48Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: burn }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: burn }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 60 }
