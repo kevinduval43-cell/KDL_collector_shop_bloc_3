@@ -22,6 +22,19 @@ describe('socle HTTP', () => {
     expect((await from('203.0.113.1', '/health/ready')).statusCode).toBe(200);
   });
 
+  it.each([
+    ['401 sans jeton', '/api/me/articles', undefined, 401],
+    ['401 avec un jeton faux', '/api/me/articles', 'faux', 401],
+    ['403 avec un mauvais rôle', '/api/me/articles', 'buyer', 403],
+    ['404 sur une adresse inconnue', '/api/xyz', undefined, 404],
+  ])('compte aussi les réponses %s', async (label, url, access, status) => {
+    const authorization = access === 'buyer' ? (await test.headers('buyer')).authorization : access && `Bearer ${access}`;
+    const headers = { 'x-forwarded-for': `203.0.113.${40 + label.length}`, ...(authorization ? { authorization } : {}) };
+    const codes = [];
+    for (let i = 0; i < 7; i++) codes.push((await test.app.inject({ url, headers })).statusCode);
+    expect(codes).toEqual([status, status, status, status, status, 429, 429]);
+  });
+
   describe('avec un X-Forwarded-For forgé, différent à chaque requête', () => {
     const TRAEFIK = '10.244.0.5';
     const flood = async (remoteAddress: string, header: (fake: string) => string) => {
