@@ -34,13 +34,17 @@ spec:
           readinessProbe:
             exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }
             periodSeconds: 5
+            timeoutSeconds: 5
           livenessProbe:
             exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }
             initialDelaySeconds: 30
             periodSeconds: 10
+            # 1 s par défaut : un simple ralentissement du nœud redémarrait la base.
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 100m, memory: 192Mi }
-            limits: { cpu: "1", memory: 512Mi }
+            limits: { cpu: "1", memory: 384Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -57,10 +57,11 @@ spec:
           livenessProbe:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 192Mi }
           # Laisse à Traefik le temps de retirer le pod avant que le processus ne s'arrête.
           lifecycle:
             preStop: { sleep: { seconds: 5 } }

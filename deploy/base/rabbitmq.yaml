@@ -30,19 +30,24 @@ spec:
             - { name: RABBITMQ_DEFAULT_USER, value: collector }
             - name: RABBITMQ_DEFAULT_PASS
               valueFrom: { secretKeyRef: { name: rabbitmq, key: RABBITMQ_DEFAULT_PASS } }
+          # Sondes TCP, sans processus à lancer : chaque "rabbitmq-diagnostics" démarre une
+          # machine Erlang (environ 70 Mo) et, processeur saturé, elles s'accumulaient jusqu'à
+          # dépasser la limite mémoire du conteneur (OOMKilled constaté).
+          startupProbe:
+            tcpSocket: { port: 5672 }
+            periodSeconds: 3
+            failureThreshold: 60
           readinessProbe:
-            exec: { command: [rabbitmq-diagnostics, -q, check_port_connectivity] }
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 10
+            tcpSocket: { port: 5672 }
+            periodSeconds: 5
           livenessProbe:
-            exec: { command: [rabbitmq-diagnostics, -q, ping] }
-            initialDelaySeconds: 60
-            periodSeconds: 30
-            timeoutSeconds: 15
+            tcpSocket: { port: 5672 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 100m, memory: 300Mi }
-            limits: { cpu: "1", memory: 600Mi }
+            limits: { cpu: "1", memory: 512Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
