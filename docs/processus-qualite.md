@@ -15,11 +15,11 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 ### Détail des indicateurs
 
-**A. Couverture unitaire.** Mesure la part des lignes et des branches du code de service exécutées par les tests unitaires. Le seuil s'applique au nouveau code de chaque pull request, ce qui évite qu'une dette ancienne bloque l'équipe. Le rapport est produit par Vitest au format lcov et importé dans SonarQube Cloud.
+**A. Couverture unitaire.** Mesure la part des lignes du code exécutées par les tests unitaires, calculée par Vitest (couverture v8) sur les services et le code partagé (`services/*/src` et `packages/shared/src`). Le seuil de 80 % porte sur le total de ces lignes. Le front est volontairement exclu de ce taux : il est couvert par la recette Playwright. Le rapport lcov est transmis à SonarQube Cloud.
 
 **B. Duplication et maintenabilité.** Mesure le pourcentage de blocs de code dupliqués et la note de maintenabilité calculée par SonarQube Cloud (A à E, selon la dette estimée). Une duplication élevée multiplie les corrections à faire en plusieurs endroits.
 
-**C. Performance sous charge.** Mesure la latence au 95e percentile et le taux de réponses en erreur (5xx) pendant un scénario k6 reproduisant le parcours acheteur et vendeur. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
+**C. Performance sous charge.** Mesure la latence au 95e percentile et le taux d'échec HTTP pendant le scénario k6 `tests/load/catalog.js`, exécuté dans le cluster (`scripts/demo.sh charge`). Ce scénario lit le catalogue public. Un scénario de capacité appelle directement le service catalogue et déclenche le HPA. Un scénario de bout en bout passe par Traefik en HTTPS, sous la limite de débit de l'application. Les deux scénarios ont le même seuil. Prometheus collecte les métriques exposées sur `/metrics` pour corréler la latence avec les ressources des pods.
 
 **D. Sécurité.** Compte les vulnérabilités critiques ou hautes pour lesquelles un correctif existe. Tout secret détecté par Gitleaks est traité comme critique. Le seuil est atteint lorsque le compteur vaut 0 sur la branche principale.
 
@@ -55,38 +55,47 @@ Collector.shop traitera des transactions financières, même si le paiement est 
 
 Le pipeline s'exécute sur chaque pull request et sur chaque push sur `main`. Une pull request ne peut être fusionnée que si tous les contrôles sont verts. Les étapes de production sont une cible : elles ne sont pas implémentées dans la V1.
 
+Le pipeline est défini dans `.github/workflows/ci.yml`. Il s'exécute sur chaque pull request, sur chaque push sur `main` et chaque nuit (analyse de sécurité sans nouveau commit).
+
 ```mermaid
 flowchart TD
-  PR[Pull request] --> P1[Lint et vérification des types]
-  PR --> P2[Tests unitaires et couverture]
-  PR --> P3[Tests d'intégration Testcontainers]
-  PR --> P4[CodeQL]
-  PR --> P5[Gitleaks]
-  PR --> P6[npm audit]
-  P1 --> Q{SonarQube Cloud : quality gate}
-  P2 --> Q
-  P3 --> Q
-  P4 --> Q
-  P5 --> Q
-  P6 --> Q
-  Q -->|échec| X[Fusion bloquée, retour à l'auteur]
-  Q -->|succès| B[Construction de l'image et scan Trivy]
-  B -->|vulnérabilité critique ou haute| X
-  B -->|succès| M[Fusion sur main]
-  M --> G[Push GHCR avec tag SHA]
-  G --> K[Déploiement sur cluster kind éphémère]
-  K --> A[Tests d'acceptance Playwright]
-  A --> R[Contrôle de résilience : suppression d'un pod]
-  R -->|échec| X2[Pipeline rouge, pas de production]
-  R -->|succès| O[Approbation manuelle]
+  PR[Pull request] --> S[Lint, build, typage]
+  PR --> U[Tests unitaires et couverture]
+  PR --> I[Tests d'intégration Testcontainers]
+  PR --> C[CodeQL]
+  PR --> G[Gitleaks, historique complet]
+  PR --> N[npm audit, niveau high]
+  PR --> T[Trivy sur manifestes et Dockerfiles]
+  U --> Q[SonarQube Cloud, quality gate]
+  U --> IM[Build des 3 images et Trivy]
+  S --> D[Déploiement kind éphémère et recette]
+  I --> D
+  IM --> D
+  D --> A[Acceptance Playwright US1 à US6]
+  A --> P[Suppression d'un pod pendant des requêtes]
+  Q --> V{Tous les contrôles verts ?}
+  S --> V
+  I --> V
+  C --> V
+  G --> V
+  N --> V
+  T --> V
+  IM --> V
+  P --> V
+  V -->|non| X[Fusion bloquée, retour à l'auteur]
+  V -->|oui| M[Fusion sur main]
+  M --> R[Mêmes contrôles sur main]
+  R --> PUB[Push GHCR avec tag SHA]
+  PUB --> O[Approbation manuelle]
   O -.->|cible, non implémenté en V1| PROD[Production]
 ```
 
 Points clés :
 
-- Les six jobs de la pull request s'exécutent en parallèle. Le quality gate SonarQube attend leurs résultats.
-- L'image est construite et analysée par Trivy avant toute publication. Elle n'est poussée dans GHCR qu'après la fusion sur `main`.
-- Le tag SHA identifie l'image exacte testée. Un retour arrière consiste à redéployer un autre SHA.
+- Le quality gate SonarQube ne dépend que des tests unitaires. Les autres jobs ne le bloquent pas.
+- La recette (déploiement kind, Playwright, suppression d'un pod) s'exécute sur chaque pull request, et pas seulement après fusion.
+- La publication GHCR ne vient qu'en dernier, sur `main`, après la recette. Seules les images qui ont passé toutes les portes sont publiées, avec le tag SHA du commit.
+- Le blocage de la fusion repose sur la règle de protection de la branche `main`, qui doit exiger ces contrôles. Ce réglage reste à confirmer sur le dépôt.
 - Le cluster kind est créé et détruit à chaque exécution, ce qui garantit un environnement propre.
 
 ## 4. Politique de tests
@@ -95,13 +104,13 @@ Points clés :
 |---|---|---|---|---|---|---|
 | Unitaire | Vérifier les règles de contrôle et la validation des entrées | Vitest | Développeurs | Chaque pull request | Tests verts, couverture ≥ 80 % sur le code de service | V1 |
 | Intégration | Vérifier SQL, outbox et échanges RabbitMQ avec de vraies dépendances | Vitest, Testcontainers (PostgreSQL, RabbitMQ) | Développeurs | Chaque pull request | Base et broker éphémères, tests verts | V1 |
-| Acceptance | Vérifier le parcours soumission, contrôle, publication (US1 à US4) | Playwright | Lead developer | Sur cluster kind, après fusion | Parcours complet vert | V1 |
+| Acceptance | Vérifier les parcours des US1 à US6 (soumission, contrôle, catalogue, prix, catégories) | Playwright | Lead developer | Sur cluster kind, à chaque pull request et sur `main` | Parcours complet vert | V1 |
 | Non-régression | Garantir que les fonctionnalités validées restent valides | Suites Vitest et Playwright relancées | Toute l'équipe | Chaque pull request | Aucun test précédemment vert ne passe au rouge | V1 |
-| Charge | Mesurer la latence p95 et le taux d'erreur | k6, Prometheus, Grafana | Responsable DevOps | Avant chaque mise en production et pour la soutenance | p95 < 500 ms, erreurs < 1 % | V1, hors pipeline obligatoire |
-| Résilience | Vérifier la continuité après la perte d'un pod ou de l'arrêt du contrôle (US2) | `kubectl delete pod`, Playwright | Responsable DevOps | Sur `main`, après déploiement | Soumission acceptée pendant l'arrêt, contrôle repris au retour | V1 |
+| Charge | Mesurer la latence p95 et le taux d'erreur du catalogue | k6, Prometheus, Grafana | Responsable DevOps | Sur demande et pour la soutenance (`scripts/demo.sh charge`), hors pipeline | p95 < 500 ms, erreurs < 1 % | V1, hors pipeline obligatoire |
+| Résilience | Vérifier qu'un pod supprimé n'interrompt pas le service | `scripts/demo.sh panne` (suppression d'un pod pendant 100 requêtes) | Responsable DevOps | À chaque pull request, dans la recette kind | Zéro requête en échec sur les 100 envoyées | V1 |
 | Sécurité | Détecter vulnérabilités, secrets et défauts d'autorisation | npm audit, Trivy, CodeQL, Gitleaks | Lead developer | Chaque pull request et chaque nuit | 0 vulnérabilité critique ou haute corrigeable | V1 (tests d'intrusion : prévu) |
-| Accessibilité | Vérifier automatiquement les critères WCAG du parcours | axe (outil envisagé) | Développeurs, designer UX | Prévu après la V1 | Aucun défaut bloquant | Prévu |
-| RGPD | Vérifier que le catalogue ne contient aucune coordonnée vendeur | Test d'API et revue manuelle | Lead developer, responsable administratif et RH | Prévu avant mise en production | Revue signée, test de non-exposition vert | Prévu |
+| Accessibilité | Vérifier automatiquement les critères WCAG 2.x de niveaux A et AA | axe-core (`@axe-core/playwright`) | Développeurs | À chaque pull request, dans la recette sur plusieurs pages. Revue manuelle prévue | Aucune violation axe | V1 (automatisé) ; revue manuelle prévue |
+| RGPD | Vérifier que l'API publique n'expose ni coordonnées ni identité du vendeur | Tests unitaires et recette Playwright ; revue manuelle | Lead developer, responsable administratif et RH | Tests : à chaque pull request. Revue signée : prévue avant mise en production | Tests verts ; revue signée | V1 (tests) ; revue signée prévue |
 
 ## 5. Outil et indicateur
 
