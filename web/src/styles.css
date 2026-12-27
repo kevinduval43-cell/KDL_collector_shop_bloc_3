@@ -45,13 +45,20 @@ main:focus { outline: none; }
 
 @media (max-width: 47.99rem) {
   .band-inner { column-gap: 0.75rem; }
-  .brand { flex: 1; font-size: 1.5rem; white-space: nowrap; }
+  /* La base large garde le menu sur sa propre ligne, quelle que soit la largeur. */
+  .brand { flex: 1 0 calc(100% - 9.5rem); font-size: 1.5rem; white-space: nowrap; }
   .band-tools { display: contents; }
-  .nav { order: 3; flex: 1 1 0; column-gap: 1.1rem; }
+  .nav { order: 3; flex: 1 0 12.1rem; column-gap: 0.8rem; }
+  .nav a { white-space: nowrap; }
   .band-tools select { order: 4; align-self: start; }
   .band-tools select, .button-band { padding-inline: 0.5rem; font-size: 0.95rem; }
   .filters { margin-inline: -1.25rem; overflow-x: auto; }
   .filters ul { flex-wrap: nowrap; width: max-content; padding: 0.35rem 1.25rem; }
+}
+
+@media (max-width: 24rem) {
+  .brand { font-size: 1.3rem; }
+  .band-tools select, .button-band { padding-inline: 0.35rem; font-size: 0.9rem; }
 }
 
 /* Étiquette de prix : bords crantés, comme à la pince */
@@ -167,9 +174,10 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 main section + form { margin-top: 3rem; }
 .category-form { max-width: 28rem; }
 .category-form h2, section h2 { margin: 1.5rem 0 1rem; }
-.table-scroll { overflow-x: auto; background: var(--formica-light); }
+.table-scroll { position: relative; overflow-x: auto; background: var(--formica-light); }
 table { border-collapse: collapse; width: 100%; min-width: 52rem; overflow-wrap: normal; }
 th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.9rem; border-bottom: 1px solid #a9c2b8; }
+tbody td:nth-child(2) { min-width: 11rem; max-width: 18rem; overflow-wrap: anywhere; }
 thead th { border-bottom: 2px solid var(--bottle); }
 .alert { background: var(--white); border-left: 0.5rem solid var(--tomato); padding: 0.75rem 1rem; margin: 1rem 0; }
 .notice { padding: 2rem 0; display: grid; gap: 1.25rem; justify-items: start; max-width: 40rem; }

@@ -21,6 +21,10 @@ describe('emails, même déguisés', () => {
     'jean.dupont gmail com',
     'jean(a)laposte(point)net',
     'jean{at}mail{point}fr',
+    'jean@live.fr',
+    'jean (at) live point fr',
+    'jean arobase laposte',
+    'jean.dupont chez gmail',
   ])('détecte « %s »', (text) => expect(containsEmail(text)).toBe(true));
 });
 
@@ -46,6 +50,18 @@ describe('téléphones, même déguisés', () => {
     'zero six, 12 34 56 78',
     'appelez le 06 quatre-vingt-dix-neuf 34 56 78',
     '+32 470 12 34 56',
+    '06, 12, 34, 56, 78',
+    '06x12x34x56x78',
+    '06=12=34=56=78',
+    '06~12~34~56~78',
+    '06 et 12 et 34 et 56 et 78',
+    '06🎈12🎈34🎈56🎈78',
+    '0️⃣6️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣8️⃣',
+    'mon numéro : 06 12 34 56 78',
+    'réf 06 12 34 56 78',
+    'Série 01 02 03 04 05, appelez le 01 42 68 53 00',
+    '+33 1 42 68 53 00',
+    'réf +33 1 42 68 53 00',
   ])('détecte « %s »', (text) => expect(containsPhone(text)).toBe(true));
 });
 
@@ -59,6 +75,19 @@ describe('descriptions normales', () => {
     'Tirage 012/500 1985',
     'Numéros 01, 02, 03, 04, 05 de la revue',
     'Numéros 06, 07, 08, 09, 10 de la revue',
+    'Un disque live. Me contacter ici',
+    'Album live fr 1972',
+    'Album live com. rare',
+    'Envoi par laposte fr, suivi inclus',
+    'Lot 01 02 03 04 05 : cinq figurines',
+    'Cartes 01 03 05 07 09',
+    'Tomes 01 02 03 04 05 06 07 08 09 10',
+    'Numéros 06, 12, 15, 22, 31 de la revue',
+    'Timbres 0.10 0.20 0.30 0.40 0.50',
+    'Timbres 0,10 0,20 0,30 0,40 0,50 et 1,00',
+    'Référence 0123456789',
+    'Montre Omega réf. 02 10 30 42 20',
+    'Boîte de 0,5 x 12 x 30 x 40 cm',
     'Référence 4006381333931',
     'Lot de 10 cartes de 1998 1999 2000',
     'Échelle 1/43, modèle 1969, série 2000',
@@ -87,7 +116,7 @@ it.each([
 
 it('reste rapide sur un texte hostile de taille maximale', () => {
   const start = performance.now();
-  for (const text of ['a'.repeat(5000), '0 '.repeat(2500), 'a at '.repeat(1000), '@.'.repeat(2500), '('.repeat(5000), 'a.a-'.repeat(1250), ' '.repeat(5000), '06.. '.repeat(1000)]) {
+  for (const text of ['a'.repeat(5000), '0 '.repeat(2500), 'a at '.repeat(1000), '@.'.repeat(2500), '('.repeat(5000), 'a.a-'.repeat(1250), ' '.repeat(5000), '06.. '.repeat(1000), '0.10 '.repeat(1000), '0x'.repeat(2500), '~'.repeat(5000), '0 et '.repeat(1000)]) {
     containsContactInfo(text);
   }
   expect(performance.now() - start).toBeLessThan(1000);

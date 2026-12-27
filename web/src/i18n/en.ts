@@ -37,7 +37,7 @@ export const en: Record<MessageKey, string> = {
   photoMissing: 'Photo unavailable',
   follow: 'Follow the price',
   following: 'You follow this item',
-  followHint: 'You will see a notification here if the price changes.',
+  followHint: 'Your Notifications page will tell you if the price changes.',
   signInToFollow: 'Sign in with a buyer account to follow the price.',
   description: 'Description',
   yourArticle: 'Your item',

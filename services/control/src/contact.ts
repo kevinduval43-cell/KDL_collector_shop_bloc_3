@@ -1,4 +1,13 @@
-/** Détection d'un email ou d'un téléphone, même déguisé. Fonctions pures. */
+/**
+ * Détection d'un email ou d'un téléphone, même déguisé. Fonctions pures.
+ *
+ * En cas de doute, l'annonce passe : refuser un vendeur honnête coûte plus qu'un contournement rare.
+ * Limites connues :
+ * - un numéro fixe écrit juste après « réf. » ou « série » est lu comme une référence ;
+ * - une suite irrégulière de cinq nombres (« 01 03 07 12 19 ») reste prise pour un téléphone ;
+ * - « jean @ monsite . paris » passe : espacée, seule une extension courante est reconnue ;
+ * - les adresses des photos et le texte dans les images ne sont pas analysés.
+ */
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0, un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9,
@@ -53,13 +62,15 @@ const COMMON_TLD = '(?:fr|com|net|org|eu|info|be|ch|ca|io|me|de|it|es|uk|co|biz|
 const SAFE_TLD = '(?:fr|com|net|org|eu|info)';
 const LOCAL = '[a-z0-9._%+-]{1,64}';
 const LABELS = '[a-z0-9-]{1,63}(?:\\.[a-z0-9-]{1,63}){0,3}';
-const PROVIDER = '(?:gmail|hotmail|outlook|yahoo|protonmail|icloud|laposte|wanadoo|live)';
+/** « live » et « laposte » sont absents : ce sont aussi des mots d'annonce (disque live, envoi laposte). */
+const PROVIDER = '(?:gmail|hotmail|outlook|yahoo|protonmail|icloud|wanadoo)';
 
 const COMPACT_EMAIL = new RegExp(`${LOCAL}@${LABELS}\\.[a-z]{2,24}(?![a-z0-9])`);
 const LOOSE_EMAIL = new RegExp(`${LOCAL}@${LABELS}\\.${COMMON_TLD}(?![a-z0-9])`);
 const WORDED_EMAIL = new RegExp(`${LOCAL}@${LABELS}\\.${SAFE_TLD}(?![a-z0-9])`);
-const AT_PROVIDER = new RegExp(`[a-z0-9]\\s?@\\s?(?:${PROVIDER}|orange|free|sfr)(?![a-z0-9])`);
-const PROVIDER_DOMAIN = new RegExp(`(?<![a-z0-9])${PROVIDER}\\s?\\.?\\s?(?:com|fr|net|me)(?![a-z0-9])`);
+const AT_PROVIDER = new RegExp(`[a-z0-9]\\s?@\\s?(?:${PROVIDER}|laposte|orange|free|sfr)(?![a-z0-9])`);
+const PROVIDER_DOMAIN = new RegExp(`(?<![a-z0-9])${PROVIDER}\\s?\\.?\\s?(?:com|fr|net)(?![a-z0-9])`);
+const CHEZ_PROVIDER = new RegExp(`[a-z0-9] chez ${PROVIDER}(?![a-z0-9])`);
 
 const tighten = (text: string) => text.replace(/\s{0,5}([@.])\s{0,5}/g, '$1');
 /** « j e a n » redevient « jean ». */
@@ -73,35 +84,58 @@ export function containsEmail(text: string): boolean {
     .replace(/[([{<]\s?(?:dot|point|\.)\s?[)\]}>]/g, '.')
     .replace(/(?<![a-z])(?:arobase|arrobase|arobas)(?![a-z])/g, '@');
   const dotted = bracketed.replace(/(?<=[a-z0-9)\]] ?)(?:[-_]|(?<= ))(?:point|dot)(?:[-_]|(?= ))/g, '.');
-  if (LOOSE_EMAIL.test(tighten(dotted)) || AT_PROVIDER.test(dotted) || PROVIDER_DOMAIN.test(dotted)) return true;
+  if (LOOSE_EMAIL.test(tighten(dotted)) || AT_PROVIDER.test(dotted) || PROVIDER_DOMAIN.test(dotted) || CHEZ_PROVIDER.test(dotted)) return true;
   // « at » est un mot anglais courant : seule une extension très fréquente le confirme.
   const worded = dotted.replace(/[ _-]at[ _-]/g, '@');
   return worded !== dotted && (WORDED_EMAIL.test(tighten(worded)) || new RegExp(`@${PROVIDER}(?![a-z0-9])`).test(worded));
 }
 
-const SEPARATOR = '(?:[\\s.\\-_/\\\\()\\[\\]*|·:;•]|,(?!\\s)){0,4}';
-const FRENCH_PHONE = new RegExp(
-  `(?<![\\d])(?:(?:\\+|00)${SEPARATOR}3${SEPARATOR}3${SEPARATOR}(?:0${SEPARATOR})?|0${SEPARATOR})[1-9](?:${SEPARATOR}\\d){8}(?!\\d)`,
-);
-/** Une ou deux virgules suivies d'un espace, sur un numéro de mobile ; au-delà, c'est une énumération. */
-const MOBILE_WITH_COMMAS = new RegExp(`(?<!\\d)0${SEPARATOR}[67](?:(?:${SEPARATOR}|\\s?,\\s)\\d){8}(?!\\d)`);
+/** Tout signe sauf lettres, chiffres, virgule et unités : espace, point, tiret, « ~ », émoji... */
+const SIGN = '[^a-z0-9,+€$£%°"\'!?]';
+const gap = (comma: string) => `${SIGN}{0,6}(?:(?:x|et|${comma})${SIGN}{0,3})?`;
+const phone = (separator: string, first: string) =>
+  `(?<!\\d)(?:(?:\\+|00)${separator}3${separator}3${separator}(?:0${separator})?|0${separator})${first}(?:${separator}\\d){8}(?!\\d)`;
+
+const FRENCH_PHONE = new RegExp(phone(gap(',(?!\\s)'), '[1-9]'), 'g');
+/** « 06, 12, 34, 56, 78 » : la virgule suivie d'un espace n'est admise que pour un mobile. */
+const MOBILE_WITH_COMMAS = new RegExp(phone(gap(','), '[67]'), 'g');
 const FOREIGN_PHONE = /\+\s?[1-9](?:[\s.\-()]{0,3}\d){8,14}(?!\d)/;
 
-/** Retire les dates et les numéros de tirage, qui ressemblent à un début de téléphone. */
-function withoutDatesAndEditions(text: string): string {
+const AFTER_REFERENCE = /(?<![a-z])(?:ref|refs|reference|references|serie|modele|calibre|ean|isbn)\s?\.?\s?(?:n°|no|:|#)?\s?$/;
+const AFTER_LIST_WORD = /(?<![a-z])(?:numeros|nos|n°s?|tomes?|volumes?|vol|cartes|episodes|lots?)\s?\.?\s?:?\s?$/;
+
+/** « 01 02 03 04 05 » ou « 06, 08, 10, 12, 14 » : une numérotation régulière, pas un téléphone. */
+function isRegularSeries(match: string): boolean {
+  const groups = match.match(/\d+/g) ?? [];
+  if (groups.length !== 5 || groups.some((group) => group.length !== 2)) return false;
+  const values = groups.map(Number);
+  const step = values[1]! - values[0]!;
+  return step !== 0 && values.every((value, index) => index === 0 || value - values[index - 1]! === step);
+}
+
+/** Retire dates, numéros de tirage et suites de prix, qui ressemblent à un début de téléphone. */
+function withoutLookalikes(text: string): string {
   return text
     .replace(/(?<!\d)\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)\d{2}(?![/.-]?\d)/g, ' date ')
     .replace(/(?<!\d)(?:19|20)\d{2}[/.-]\d{1,2}[/.-]\d{1,2}(?!\d)/g, ' date ')
-    .replace(/(?<![\d/])(?!0[67]\d{2})\d{3,4}\s?\/\s?\d{3,5}(?![/\d])/g, ' tirage ');
+    .replace(/(?<![\d/])(?!0[67]\d{2})\d{3,4}\s?\/\s?\d{3,5}(?![/\d])/g, ' tirage ')
+    .replace(/(?<![\d.,])(?:0|[1-9]\d{0,3})[.,]\d{2}(?:\s(?:0|[1-9]\d{0,3})[.,]\d{2}){1,50}(?![.,]?\d)/g, ' prix ');
 }
 
 export function containsPhone(text: string): boolean {
   const source = normalize(text).replace(/(?<![a-z0-9])o(?=[\s.-]?[1-9])/g, '0');
   return [source, numberWordsToDigits(source)].some((candidate) => {
-    const cleaned = withoutDatesAndEditions(candidate);
-    const mobile = MOBILE_WITH_COMMAS.exec(cleaned)?.[0];
-    const spelledOut = mobile !== undefined && (mobile.match(/,\s/g)?.length ?? 0) <= 2;
-    return spelledOut || FRENCH_PHONE.test(cleaned) || FOREIGN_PHONE.test(cleaned);
+    const cleaned = withoutLookalikes(candidate);
+    const before = (index: number) => cleaned.slice(Math.max(0, index - 20), index);
+    const isLandline = (match: string) => /^0\D*[1-589]/.test(match);
+    for (const { 0: match, index } of cleaned.matchAll(FRENCH_PHONE)) {
+      if (isRegularSeries(match)) continue;
+      if (!isLandline(match) || !AFTER_REFERENCE.test(before(index))) return true;
+    }
+    for (const { 0: match, index } of cleaned.matchAll(MOBILE_WITH_COMMAS)) {
+      if (!isRegularSeries(match) && !AFTER_LIST_WORD.test(before(index))) return true;
+    }
+    return FOREIGN_PHONE.test(cleaned);
   });
 }
 

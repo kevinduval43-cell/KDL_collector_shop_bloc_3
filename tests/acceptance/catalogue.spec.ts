@@ -60,10 +60,6 @@ test.describe('US3 Parcourir le catalogue', () => {
     const seller = await signedIn(browser, 'SELLER', '/vendre');
     await expect(seller.getByLabel('Titre')).toBeVisible();
     await expectAccessible(seller);
-    await seller.setViewportSize({ width: 360, height: 740 });
-    // Le nom du site tient sur une ligne, même avec le menu complet du vendeur.
-    expect((await seller.getByRole('link', { name: 'Collector.shop' }).boundingBox())?.height).toBeLessThan(35);
-    expect(await seller.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await seller.getByRole('link', { name: 'Mes articles' }).click();
     await expect(seller.getByRole('heading', { name: 'Mes articles' })).toBeVisible();
     await expectAccessible(seller);
@@ -77,4 +73,43 @@ test('la session survit au rechargement sans jeton dans le stockage du navigateu
   await page.reload();
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
   await expect(page).toHaveURL(/\/mes-articles$/);
+});
+
+test('l’en-tête reste lisible à toutes les largeurs mobiles, pour chaque profil', async ({ browser, page }) => {
+  await page.goto('/');
+  const profiles = { visiteur: page, vendeur: await signedIn(browser, 'SELLER'), admin: await signedIn(browser, 'ADMIN') };
+  for (const [profile, current] of Object.entries(profiles)) {
+    for (const width of [320, 360, 375, 390, 414, 600, 768]) {
+      const where = `${profile} à ${width} px`;
+      await current.setViewportSize({ width, height: 740 });
+      const header = current.getByRole('banner');
+      expect((await header.boundingBox())?.height, `hauteur, ${where}`).toBeLessThan(width < 340 ? 260 : 215);
+      for (const link of await header.getByRole('link').all()) {
+        expect((await link.boundingBox())?.height, `${await link.textContent()} sur une ligne, ${where}`).toBeLessThan(55);
+      }
+      expect(await current.evaluate(() => document.documentElement.scrollWidth), `débordement, ${where}`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+test('la page Administration tient à l’écran avec un titre de 120 caractères sans espace', async ({ browser }) => {
+  const seller = await signedIn(browser, 'SELLER');
+  const title = uniqueTitle('T').replace(' ', '').padEnd(120, 'x');
+  await submitArticle(seller, { title, price: '9000' });
+  await expect(row(seller, title).getByText('Refusé', { exact: true })).toBeVisible();
+  const admin = await signedIn(browser, 'ADMIN', '/admin');
+  const alert = admin.getByRole('row').filter({ hasText: title });
+  await expect(alert).toBeVisible();
+  for (const width of [375, 1280]) {
+    await admin.setViewportSize({ width, height: 900 });
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expectAccessible(admin);
+  }
+  const date = await alert.getByRole('cell').nth(3).boundingBox();
+  expect((date?.x ?? 9999) + (date?.width ?? 0)).toBeLessThanOrEqual(1280);
+});
+
+test('une adresse d’article mal formée annonce un article introuvable', async ({ page }) => {
+  await page.goto('/articles/pas-un-uuid');
+  await expect(page.getByRole('alert')).toContainText("Cet article n'existe pas");
 });

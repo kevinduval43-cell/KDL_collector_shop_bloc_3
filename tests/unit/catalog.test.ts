@@ -157,6 +157,14 @@ describe('API du catalogue', () => {
     expect((await call('GET', '/api/me/notifications', 'buyer', undefined, 'other')).json()).toEqual({ items: [] });
   });
 
+  it('ne notifie pas le vendeur qui suit son propre article', async () => {
+    const id = await publish('both');
+    const both = ['buyer', 'seller'];
+    expect((await call('PUT', `/api/articles/${id}/interest`, both, undefined, 'both')).statusCode).toBe(200);
+    expect((await call('PATCH', `/api/articles/${id}/price`, both, { priceCents: 100 }, 'both')).statusCode).toBe(200);
+    expect((await call('GET', '/api/me/notifications', both, undefined, 'both')).json()).toEqual({ items: [] });
+  });
+
   it('refuse prix et suivi sur un article non publié ou absent', async () => {
     const id = await create('owner');
     const price = { priceCents: 100 };

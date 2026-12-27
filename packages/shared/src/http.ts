@@ -29,6 +29,8 @@ export function trustNearestProxy(trusted: string): (address: string, hop: numbe
   return (address, hop) => hop === 0 && isTrusted(address, hop);
 }
 
+const isProbe = (route = '') => route.startsWith('/health/') || route === '/metrics';
+
 const CORRELATION_ID = /^[\w.-]{8,128}$/;
 
 function toAppError(error: FastifyError | AppError): AppError {
@@ -67,7 +69,7 @@ export async function buildServer(options: HttpOptions): Promise<FastifyInstance
   });
   app.addHook('onResponse', async (request, reply) => {
     const route = request.routeOptions.url ?? 'not_found';
-    if (route.startsWith('/health') || route === '/metrics') return;
+    if (isProbe(route)) return;
     metrics.httpDuration.observe(
       { method: request.method, route, status_code: reply.statusCode },
       reply.elapsedTime / 1000,
@@ -105,14 +107,16 @@ export async function buildServer(options: HttpOptions): Promise<FastifyInstance
     strictTransportSecurity: false,
     contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] }, useDefaults: false },
   });
-  await app.register(rateLimit, {
-    max: config.RATE_LIMIT_MAX,
-    timeWindow: config.RATE_LIMIT_WINDOW_MS,
+  // Garde globale, donc exécutée avant l'authentification des routes et pour les adresses inconnues :
+  // les réponses 401, 403 et 404 comptent aussi, ce qui freine les essais de jetons.
+  await app.register(rateLimit, { global: false });
+  const limit = app.rateLimit({ max: config.RATE_LIMIT_MAX, timeWindow: config.RATE_LIMIT_WINDOW_MS });
+  app.addHook('onRequest', async function (request, reply) {
+    if (!isProbe(request.routeOptions.url)) await limit.call(this, request, reply);
   });
 
-  const probe = { config: { rateLimit: false } } as const;
-  app.get('/health/live', probe, () => ({ status: 'ok' }));
-  app.get('/health/ready', probe, async (_request, reply) => {
+  app.get('/health/live', () => ({ status: 'ok' }));
+  app.get('/health/ready', async (_request, reply) => {
     try {
       await options.checkReady();
       return { status: 'ok' };
@@ -121,7 +125,7 @@ export async function buildServer(options: HttpOptions): Promise<FastifyInstance
       return reply.code(503).send({ status: 'unavailable', reason });
     }
   });
-  app.get('/metrics', probe, async (_request, reply) => {
+  app.get('/metrics', async (_request, reply) => {
     return reply.type(metrics.registry.contentType).send(await metrics.registry.metrics());
   });
 
