@@ -83,9 +83,9 @@ Trois journées de sept heures, espacées d'une semaine. Chaque journée est un 
 
 | Semaine | Jour | Programme | Exercices sur le dépôt |
 |---|---|---|---|
-| 1 | Jour 1 : Kubernetes | Pods, déploiements, services, sondes `/health/live` et `/health/ready`, ConfigMap et Secret, Ingress | Déployer `catalog`, `control`, PostgreSQL et RabbitMQ sur Minikube. Configurer les sondes. Provoquer une panne de broker et observer la sonde `ready` |
-| 2 | Jour 2 : sécurité | TLS avec cert-manager, Ingress Traefik, Keycloak (realm, client PKCE, rôles), validation des jetons (issuer, audience) | Activer le HTTPS sur `collector.localhost`. Tester les réponses 401 et 403 sur `POST /api/articles`. Ajouter Gitleaks et npm audit au pipeline |
-| 3 | Jour 3 : pipeline et exploitation | Pipeline GitHub Actions, kind en CI, Playwright, k6, Prometheus et Grafana | Ajouter le job kind et le test d'acceptance du parcours US1 à US4. Lancer un scénario k6 et lire le p95 dans Grafana. Simuler la perte d'un pod pendant la soumission |
+| 1 | Jour 1 : Kubernetes | Pods, déploiements, services, sondes `/health/live` et `/health/ready`, ConfigMap et Secret, Ingress | Déployer `catalog`, `control`, PostgreSQL et RabbitMQ sur Minikube. Configurer les sondes. Couper PostgreSQL et observer la sonde `/health/ready` passer à 503, pendant que `/health/live` reste verte |
+| 2 | Jour 2 : sécurité | TLS avec cert-manager, Ingress Traefik, Keycloak (realm, client PKCE, rôles), validation des jetons (issuer, audience) | Activer le HTTPS sur `collector.localhost`. Tester les réponses 401 et 403 sur `POST /api/articles`. Lire le job Gitleaks et le job npm audit du pipeline, puis modifier le seuil d'audit et justifier l'exception Trivy de `deploy/security/trivy-ignore.rego` |
+| 3 | Jour 3 : pipeline et exploitation | Pipeline GitHub Actions, kind en CI, Playwright, k6, Prometheus et Grafana | Ajouter un test d'acceptance sur un parcours des US1 à US6 et le faire passer dans le job de recette kind. Lancer `scripts/demo.sh charge` et lire le p95 dans Grafana. Lancer `scripts/demo.sh panne` et expliquer le résultat |
 
 ### Évaluation
 
