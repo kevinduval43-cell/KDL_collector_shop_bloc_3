@@ -83,6 +83,8 @@ const SEPARATOR = '(?:[\\s.\\-_/\\\\()\\[\\]*|·:;•]|,(?!\\s)){0,4}';
 const FRENCH_PHONE = new RegExp(
   `(?<![\\d])(?:(?:\\+|00)${SEPARATOR}3${SEPARATOR}3${SEPARATOR}(?:0${SEPARATOR})?|0${SEPARATOR})[1-9](?:${SEPARATOR}\\d){8}(?!\\d)`,
 );
+/** Une ou deux virgules suivies d'un espace, sur un numéro de mobile ; au-delà, c'est une énumération. */
+const MOBILE_WITH_COMMAS = new RegExp(`(?<!\\d)0${SEPARATOR}[67](?:(?:${SEPARATOR}|\\s?,\\s)\\d){8}(?!\\d)`);
 const FOREIGN_PHONE = /\+\s?[1-9](?:[\s.\-()]{0,3}\d){8,14}(?!\d)/;
 
 /** Retire les dates et les numéros de tirage, qui ressemblent à un début de téléphone. */
@@ -97,7 +99,9 @@ export function containsPhone(text: string): boolean {
   const source = normalize(text).replace(/(?<![a-z0-9])o(?=[\s.-]?[1-9])/g, '0');
   return [source, numberWordsToDigits(source)].some((candidate) => {
     const cleaned = withoutDatesAndEditions(candidate);
-    return FRENCH_PHONE.test(cleaned) || FOREIGN_PHONE.test(cleaned);
+    const mobile = MOBILE_WITH_COMMAS.exec(cleaned)?.[0];
+    const spelledOut = mobile !== undefined && (mobile.match(/,\s/g)?.length ?? 0) <= 2;
+    return spelledOut || FRENCH_PHONE.test(cleaned) || FOREIGN_PHONE.test(cleaned);
   });
 }
 
