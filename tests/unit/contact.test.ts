@@ -25,6 +25,7 @@ describe('emails, même déguisés', () => {
     'jean (at) live point fr',
     'jean arobase laposte',
     'jean.dupont chez gmail',
+    'jean75 chez yahoo',
   ])('détecte « %s »', (text) => expect(containsEmail(text)).toBe(true));
 });
 
@@ -59,6 +60,12 @@ describe('téléphones, même déguisés', () => {
     '0️⃣6️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣8️⃣',
     'mon numéro : 06 12 34 56 78',
     'réf 06 12 34 56 78',
+    'n° 06, 12, 34, 56, 78',
+    'lot 06, 12, 34, 56, 78',
+    '06!12!34!56!78',
+    '06?12?34?56?78',
+    '06+12+34+56+78',
+    '06 17 28 39 50',
     'Série 01 02 03 04 05, appelez le 01 42 68 53 00',
     '+33 1 42 68 53 00',
     'réf +33 1 42 68 53 00',
@@ -86,6 +93,11 @@ describe('descriptions normales', () => {
     'Timbres 0.10 0.20 0.30 0.40 0.50',
     'Timbres 0,10 0,20 0,30 0,40 0,50 et 1,00',
     'Référence 0123456789',
+    'Téléphone à cadran 0 1 2 3 4 5 6 7 8 9',
+    'Acheté chez Yahoo',
+    'Acheté en 1998 chez Yahoo',
+    'Belle montre. Chez Yahoo elle valait plus',
+    'Cartes 06 12 18 24 30',
     'Montre Omega réf. 02 10 30 42 20',
     'Boîte de 0,5 x 12 x 30 x 40 cm',
     'Référence 4006381333931',
